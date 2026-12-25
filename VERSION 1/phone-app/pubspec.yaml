@@ -1,0 +1,45 @@
+name: mineguard_mobile
+description: MineGuard Mobile — Distributed Ground Deformation Sensor Node & Lab Controller
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Sensors
+  sensors_plus: ^4.0.2              # Accelerometer, gyroscope, barometer (Android + iOS)
+  flutter_compass: ^0.8.0           # Magnetometer/heading (optional)
+
+  # Network
+  web_socket_channel: ^2.4.0        # WebSocket to laptop backend
+  connectivity_plus: ^6.0.3         # Network status detection
+
+  # Notifications (real alerts on device)
+  flutter_local_notifications: ^17.2.2
+
+  # Background service (keeps sensor sampling alive on Android)
+  flutter_background_service: ^5.0.5
+
+  # State management
+  provider: ^6.1.2
+
+  # Utilities
+  shared_preferences: ^2.3.2        # Persist node ID, server URL
+  uuid: ^4.5.1                      # Experiment IDs
+  intl: ^0.19.0                     # Timestamp formatting
+  path_provider: ^2.1.4             # File storage for ground truth JSON
+  permission_handler: ^11.3.1       # Runtime permissions
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

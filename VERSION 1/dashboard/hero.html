@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MineGuard — Enterprise Subsurface Intelligence & Geological Digital Twin</title>
+  
+  <!-- Clean Corporate Engineering Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #020617;
+      --surface-base: #070d18;
+      --surface-panel: rgba(13, 21, 39, 0.75);
+      --surface-panel-high: rgba(24, 36, 66, 0.85);
+      --border-subtle: rgba(59, 130, 246, 0.18);
+      --border-active: rgba(6, 182, 212, 0.6);
+      
+      --cyan-primary: #06b6d4;
+      --cyan-bright: #67e8f9;
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --state-success: #10b981;
+      --state-warning: #f59e0b;
+      --state-danger: #ef4444;
+
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: var(--font-ui);
+    }
+
+    html, body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: var(--cyan-primary);
+      color: #020617;
+    }
+
+    /* Subsurface Technical Grid */
+    .mission-grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .vignette-radial {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 20%, rgba(2, 6, 23, 0.85) 90%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 3D WebGL Viewport */
+    #threejs-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Top Navigation */
+    .hud-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      padding: 0 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(7, 13, 24, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 100;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .brand-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: #082f49;
+      border: 1px solid var(--border-active);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon-wrap span {
+      color: var(--cyan-bright);
+      font-size: 20px;
+    }
+
+    .brand-text {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--cyan-bright);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: color 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--cyan-bright);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--state-success);
+    }
+
+    .btn-hud {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-hud-primary {
+      background: var(--cyan-primary);
+      color: #020617;
+      border: 1px solid var(--cyan-bright);
+    }
+
+    .btn-hud-primary:hover {
+      background: #fff;
+      color: #000;
+      transform: translateY(-1px);
+    }
+
+    .btn-hud-ghost {
+      background: rgba(13, 21, 39, 0.6);
+      color: var(--cyan-bright);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-hud-ghost:hover {
+      background: var(--surface-panel-high);
+      border-color: var(--border-active);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* Page Container */
+    .page-scroller {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+    }
+
+    /* Hero Section */
+    .hero-stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 110px 24px 60px;
+      position: relative;
+    }
+
+    .hero-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 4px;
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--cyan-bright);
+      margin-bottom: 20px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      max-width: 1050px;
+      margin: 0 auto 20px;
+      color: #ffffff;
+    }
+
+    .hero-title span.glow-cyan {
+      color: var(--cyan-bright);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      font-weight: 400;
+      color: var(--text-muted);
+      max-width: 700px;
+      margin: 0 auto 36px;
+      line-height: 1.65;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+
+    /* Telemetry Data Ticker */
+    .hero-telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      padding: 14px 24px;
+      background: rgba(7, 13, 24, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      backdrop-filter: blur(16px);
+      max-width: 920px;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .telemetry-val.cyan { color: var(--cyan-bright); }
+    .telemetry-val.emerald { color: #34d399; }
+
+    /* Scroll Prompt Indicator */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--cyan-bright);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      opacity: 0.8;
+    }
+
+    .scroll-mouse {
+      width: 18px;
+      height: 28px;
+      border: 2px solid var(--cyan-primary);
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .scroll-wheel {
+      width: 3px;
+      height: 5px;
+      background-color: var(--cyan-primary);
+      border-radius: 2px;
+      animation: scrollAnim 1.6s infinite;
+    }
+
+    @keyframes scrollAnim {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(10px); opacity: 0; }
+    }
+
+    /* Scroll-Driven Storytelling Chapters */
+    .story-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 70px 24px;
+      position: relative;
+    }
+
+    .story-card {
+      max-width: 780px;
+      width: 100%;
+      background: var(--surface-panel);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 40px 40px 36px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(50px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .story-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .story-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100px;
+      height: 2px;
+      background: var(--cyan-primary);
+    }
+
+    .story-chapter-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan-bright);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .story-heading {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    .story-body {
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+
+    .story-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 20px;
+    }
+
+    .story-metric {
+      background: rgba(2, 6, 23, 0.5);
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .story-metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .story-metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Core Capabilities Grid */
+    .showcase-section {
+      padding: 90px 24px;
+      max-width: 1240px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--cyan-bright);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 620px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .grid-3-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--surface-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 28px;
+      backdrop-filter: blur(16px);
+      transition: all 0.25s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--border-active);
+      transform: translateY(-4px);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      color: var(--cyan-bright);
+    }
+
+    .feature-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .feature-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .feature-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .feature-mini-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 3px 7px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    /* Live CTA Banner */
+    .cta-banner-stage {
+      padding: 60px 24px 120px;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .cta-banner-box {
+      background: linear-gradient(135deg, rgba(8, 47, 73, 0.4) 0%, rgba(13, 21, 39, 0.9) 100%);
+      border: 1px solid var(--border-active);
+      border-radius: 16px;
+      padding: 54px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-title {
+      font-size: clamp(1.8rem, 3.8vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    .cta-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 580px;
+      margin: 0 auto 32px;
+      line-height: 1.65;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: #020617;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 36px 36px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .footer-copy {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan-bright);
+    }
+
+    @media (max-width: 768px) {
+      .hud-nav { padding: 0 16px; }
+      .nav-links { display: none; }
+      .story-card { padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fixed 3D WebGL Canvas -->
+  <div id="threejs-bg"></div>
+
+  <!-- Background Overlays -->
+  <div class="mission-grid-bg"></div>
+  <div class="vignette-radial"></div>
+
+  <!-- Top Navigation HUD -->
+  <header class="hud-nav">
+    <a href="hero.html" class="brand-group">
+      <div class="brand-icon-wrap">
+        <span class="material-symbols-outlined">satellite_alt</span>
+      </div>
+      <div class="brand-text">
+        MINEGUARD
+        <span class="brand-badge">ENTERPRISE v4.2</span>
+      </div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="hero.html" class="active"><span class="material-symbols-outlined" style="font-size:16px;">explore</span> Overview</a></li>
+      <li><a href="dashboard.html"><span class="material-symbols-outlined" style="font-size:16px;">grid_view</span> Digital Twin</a></li>
+      <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'sensors')"><span class="material-symbols-outlined" style="font-size:16px;">sensors</span> Sensors (1,024)</a></li>
+      <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'simulations')"><span class="material-symbols-outlined" style="font-size:16px;">science</span> FEA Simulations</a></li>
+      <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'analytics')"><span class="material-symbols-outlined" style="font-size:16px;">insights</span> Analytics</a></li>
+      <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'ai')"><span class="material-symbols-outlined" style="font-size:16px;">psychology</span> AI Engine</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <div class="status-pill">
+        <div class="pulse-dot"></div>
+        <span>STRATA NOMINAL</span>
+      </div>
+      <a href="dashboard.html" class="btn-hud btn-hud-primary">
+        <span>Launch Command Suite</span>
+        <span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Page Scroller Container -->
+  <div class="page-scroller">
+
+    <!-- HERO SECTION -->
+    <section class="hero-stage">
+      <div class="hero-pill-badge">
+        <span class="material-symbols-outlined" style="font-size:14px;">radar</span>
+        AUTONOMOUS SUB-SURFACE CONVERGENCE AI
+      </div>
+
+      <h1 class="hero-title">
+        SEE THE GROUND <br>
+        <span class="glow-cyan">BEFORE IT MOVES.</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Real-time distributed IoT sensor arrays and AI-driven 3D geological digital twins. Predicting strata deformation, rock bursts, and roof convergence with sub-millimeter precision.
+      </p>
+
+      <div class="hero-cta-group">
+        <a href="dashboard.html" class="btn-hud btn-hud-primary" style="padding: 12px 28px; font-size: 0.85rem;">
+          <span class="material-symbols-outlined">radar</span>
+          <span>LAUNCH COMMAND CENTER</span>
+        </a>
+        <a href="#story-1" class="btn-hud btn-hud-ghost" style="padding: 12px 24px; font-size: 0.85rem;">
+          <span class="material-symbols-outlined">play_circle</span>
+          <span>EXPLORE DIGITAL TWIN</span>
+        </a>
+      </div>
+
+      <!-- Real-time Hero Telemetry Strip -->
+      <div class="hero-telemetry-strip">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Active Sensors</span>
+          <span class="telemetry-val cyan"><span class="material-symbols-outlined" style="font-size:15px;">sensors</span> 1,024 Nodes</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Depth Monitored</span>
+          <span class="telemetry-val"><span class="material-symbols-outlined" style="font-size:15px;">layers</span> -1,850 m</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Predictive Horizon</span>
+          <span class="telemetry-val emerald"><span class="material-symbols-outlined" style="font-size:15px;">timeline</span> 72 Hrs Advance</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Telemetry Latency</span>
+          <span class="telemetry-val cyan"><span class="material-symbols-outlined" style="font-size:15px;">speed</span> 2.4 ms</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Safety Compliance</span>
+          <span class="telemetry-val emerald"><span class="material-symbols-outlined" style="font-size:15px;">verified_user</span> 99.98%</span>
+        </div>
+      </div>
+
+      <!-- Scroll Mouse Prompt -->
+      <div class="scroll-indicator">
+        <div class="scroll-mouse">
+          <div class="scroll-wheel"></div>
+        </div>
+        <span>SCROLL TO DESCEND STRATA</span>
+      </div>
+    </section>
+
+    <!-- STORY CHAPTER 01: MICRO-MOVEMENTS -->
+    <section id="story-1" class="story-section">
+      <div class="story-card">
+        <div class="story-chapter-tag">
+          <span class="material-symbols-outlined" style="font-size:16px;">vibration</span>
+          01 // SUBSURFACE KINEMATICS
+        </div>
+        <h2 class="story-heading">THE GROUND IS NEVER TRULY AT REST.</h2>
+        <p class="story-body">
+          Invisible to human senses, micro-fractures and sub-millimeter shear shifts occur deep within tectonic strata hours before catastrophic roof collapse. MineGuard high-frequency acoustic emissions mesh captures these micro-seismic signatures before they cascade.
+        </p>
+        <div class="story-metrics-grid">
+          <div class="story-metric">
+            <div class="story-metric-label">Strain Resolution</div>
+            <div class="story-metric-val" style="color: var(--cyan-bright);">+-0.02 mm</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Sampling Rate</div>
+            <div class="story-metric-val">400 Hz</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Seismic Wave Capture</div>
+            <div class="story-metric-val" style="color: #34d399;">P & S Wave Sync</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY CHAPTER 02: SYNTHETIC NERVOUS SYSTEM -->
+    <section class="story-section">
+      <div class="story-card">
+        <div class="story-chapter-tag">
+          <span class="material-symbols-outlined" style="font-size:16px;">hub</span>
+          02 // DISTRIBUTED SENSOR NETWORK
+        </div>
+        <h2 class="story-heading">EVERY BOREHOLE IS A SYNTHETIC SYNAPSE.</h2>
+        <p class="story-body">
+          Self-healing mesh radio networks span thousands of meters of underground shafts and cross-cuts. From vibrating wire strain gauges to fiber-optic BOTDR arrays, telemetry streams uninterrupted from the deepest extraction zones directly into the surface control room.
+        </p>
+        <div class="story-metrics-grid">
+          <div class="story-metric">
+            <div class="story-metric-label">Mesh Redundancy</div>
+            <div class="story-metric-val" style="color: var(--cyan-bright);">Triple-Path LoRaWAN</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Node Battery Life</div>
+            <div class="story-metric-val">5+ Years (IP68)</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Zone Coverage</div>
+            <div class="story-metric-val" style="color: #34d399;">100% Blind-Spot Free</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY CHAPTER 03: PREDICTIVE AI ENGINE -->
+    <section class="story-section">
+      <div class="story-card">
+        <div class="story-chapter-tag">
+          <span class="material-symbols-outlined" style="font-size:16px;">neurology</span>
+          03 // DEEP LEARNING GEOLOGICAL TWIN
+        </div>
+        <h2 class="story-heading">NEURAL MODELS TRAINED ON 50+ YEARS OF GEO-DATA.</h2>
+        <p class="story-body">
+          Our physics-informed neural network (PINN) processes 3D finite element stress equations alongside real-time sensor streams. It forecasts shear plane development, pillar bursting, and void formations days in advance, providing automated evacuation triggers.
+        </p>
+        <div class="story-metrics-grid">
+          <div class="story-metric">
+            <div class="story-metric-label">Prediction Accuracy</div>
+            <div class="story-metric-val" style="color: var(--cyan-bright);">99.4% ROC-AUC</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">False Alarm Suppression</div>
+            <div class="story-metric-val">98.2% Auto-Filtered</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Inference Latency</div>
+            <div class="story-metric-val" style="color: #34d399;">4.2 ms / Zone</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY CHAPTER 04: UNIFIED COMMAND -->
+    <section class="story-section">
+      <div class="story-card">
+        <div class="story-chapter-tag">
+          <span class="material-symbols-outlined" style="font-size:16px;">view_in_ar</span>
+          04 // REAL-TIME 3D DIGITAL TWIN
+        </div>
+        <h2 class="story-heading">FROM RAW ACOUSTIC NOISE TO 4D TACTICAL TWIN.</h2>
+        <p class="story-body">
+          Volumetric rendering reconstructs continuous geological rock strata in real-time WebGL. Mine supervisors can rotate through mine levels, isolate high-risk stopes, view structural heatmaps, and coordinate miners with pinpoint spatial awareness.
+        </p>
+        <div class="story-metrics-grid">
+          <div class="story-metric">
+            <div class="story-metric-label">Render Engine</div>
+            <div class="story-metric-val" style="color: var(--cyan-bright);">Real-Time WebGL 2.0</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Spatial Precision</div>
+            <div class="story-metric-val">Centimetric GIS</div>
+          </div>
+          <div class="story-metric">
+            <div class="story-metric-label">Multi-User Sync</div>
+            <div class="story-metric-val" style="color: #34d399;">WebSocket &lt; 10ms</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE CAPABILITIES GRID -->
+    <section class="showcase-section">
+      <div class="section-header">
+        <span class="section-tag">ENGINEERED FOR EXTREME ENVIRONMENTS</span>
+        <h2 class="section-title">BUILT FOR MISSION-CRITICAL SAFETY</h2>
+        <p class="section-desc">
+          Architected to safeguard human lives, protect multi-million dollar extraction assets, and prevent catastrophic unplanned halts.
+        </p>
+      </div>
+
+      <div class="grid-3-col">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <span class="material-symbols-outlined" style="font-size:24px;">stream</span>
+          </div>
+          <h3 class="feature-title">Multi-Modal Telemetry</h3>
+          <p class="feature-desc">
+            Simultaneous ingestion of tiltmeters, piezometers, micro-seismic geophones, MPBX extensometers, and thermal sensors.
+          </p>
+          <div class="feature-tag-list">
+            <span class="feature-mini-tag">MQTT</span>
+            <span class="feature-mini-tag">Modbus RS485</span>
+            <span class="feature-mini-tag">OPC-UA</span>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <span class="material-symbols-outlined" style="font-size:24px;">crisis_alert</span>
+          </div>
+          <h3 class="feature-title">Automated Risk Tiering</h3>
+          <p class="feature-desc">
+            Instant multi-level alert dispatch via siren relays, digital miner pagers, and automated safety webhooks.
+          </p>
+          <div class="feature-tag-list">
+            <span class="feature-mini-tag">ISO 45001</span>
+            <span class="feature-mini-tag">MSHA Ready</span>
+            <span class="feature-mini-tag">Sub-Second SOS</span>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <span class="material-symbols-outlined" style="font-size:24px;">speed</span>
+          </div>
+          <h3 class="feature-title">Edge AI Computing</h3>
+          <p class="feature-desc">
+            Local TPU edge nodes compute risk matrices even when fiber uplinks to the surface are severed or impaired.
+          </p>
+          <div class="feature-tag-list">
+            <span class="feature-mini-tag">Autonomous Edge</span>
+            <span class="feature-mini-tag">Zero Offline Gap</span>
+            <span class="feature-mini-tag">Local Failover</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE CTA BANNER -->
+    <section class="cta-banner-stage">
+      <div class="cta-banner-box">
+        <h2 class="cta-title">ACCESS THE FULL COMMAND CENTER</h2>
+        <p class="cta-desc">
+          Live telemetry stream, interact with the 3D geological digital twin, and inspect simulated sector collapse anomalies.
+        </p>
+        <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; position: relative; z-index: 5;">
+          <a href="dashboard.html" class="btn-hud btn-hud-primary" style="padding: 14px 32px; font-size: 0.85rem;">
+            <span class="material-symbols-outlined">grid_view</span>
+            <span>OPEN LIVE COMMAND CENTER</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="brand-group">
+        <div class="brand-icon-wrap" style="width: 30px; height: 30px;">
+          <span class="material-symbols-outlined" style="font-size: 16px;">satellite_alt</span>
+        </div>
+        <span style="font-weight: 700; font-size: 0.95rem; color: #fff;">MINEGUARD INTELLIGENCE</span>
+      </div>
+
+      <div class="footer-copy">
+        (c) 2026 MineGuard Geo-Twin. Smart India Hackathon Precision Deep-Tech Architecture.
+      </div>
+
+      <ul class="footer-links">
+        <li><a href="dashboard.html">Live Dashboard</a></li>
+        <li><a href="mobile.html">Mobile HUD</a></li>
+        <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'sensors')">Sensors</a></li>
+        <li><a href="dashboard.html" onclick="sessionStorage.setItem('targetTab', 'analytics')">Analytics</a></li>
+      </ul>
+    </footer>
+
+  </div>
+
+  <!-- THREE.JS 3D GEOLOGICAL DIGITAL TWIN SCRIPT -->
+  <script>
+    (function initThreeScene() {
+      const container = document.getElementById('threejs-bg');
+      if (!container) return;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      // 1. Scene & Camera Setup
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x020617, 0.015);
+
+      const camera = new THREE.PerspectiveCamera(65, width / height, 0.1, 1000);
+      camera.position.set(38, 22, 38);
+      camera.lookAt(0, -8, 0);
+
+      // 2. Renderer
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 0);
+      container.appendChild(renderer.domElement);
+
+      // 3. Lighting
+      const ambientLight = new THREE.AmbientLight(0x38bdf8, 0.6);
+      scene.add(ambientLight);
+
+      const mainLight = new THREE.DirectionalLight(0x06b6d4, 2.0);
+      mainLight.position.set(20, 40, 20);
+      scene.add(mainLight);
+
+      const redWarningLight = new THREE.PointLight(0xdc2626, 4.0, 45);
+      redWarningLight.position.set(-12, -2, 8);
+      scene.add(redWarningLight);
+
+      const cyanPointLight = new THREE.PointLight(0x06b6d4, 5.0, 60);
+      cyanPointLight.position.set(10, 15, 10);
+      scene.add(cyanPointLight);
+
+      // 4. Geological Strata Group (Layered Underground Terrains)
+      const strataGroup = new THREE.Group();
+      const numLayers = 10;
+      const strataColors = [
+        0x1e293b, 0x0f172a, 0x334155, 0x0f172a, 0x1e293b,
+        0x020617, 0x1e293b, 0x0f172a, 0x020617, 0x1e293b
+      ];
+      const meshes = [];
+
+      for (let i = 0; i < numLayers; i++) {
+        const geom = new THREE.BoxGeometry(54, 0.9, 54, 48, 1, 48);
+        const mat = new THREE.MeshPhongMaterial({
+          color: strataColors[i % strataColors.length],
+          flatShading: true,
+          transparent: true,
+          opacity: 0.88 - (i * 0.06),
+          shininess: 40
+        });
+
+        // Deform vertices for natural rock strata feel
+        const posAttr = geom.attributes.position;
+        for (let j = 0; j < posAttr.count; j++) {
+          const x = posAttr.getX(j);
+          const z = posAttr.getZ(j);
+          const y = posAttr.getY(j);
+          if (y > 0) {
+            posAttr.setY(j, y + Math.sin(x * 0.22) * Math.cos(z * 0.22) * 0.75 + Math.sin(z * 0.5) * 0.2);
+          }
+        }
+        geom.computeVertexNormals();
+
+        const layer = new THREE.Mesh(geom, mat);
+        layer.position.y = -i * 2.0;
+        strataGroup.add(layer);
+        meshes.push(layer);
+
+        // Technical wireframe rim
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: 0x0284c7,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.08
+        });
+        const wireMesh = new THREE.Mesh(geom, wireMat);
+        wireMesh.position.y = -i * 2.0;
+        strataGroup.add(wireMesh);
+      }
+      scene.add(strataGroup);
+
+      // 5. Sensor Nodes (MG-01 to MG-04)
+      const sensors = [];
+      const sensorPositions = [
+        { x: -12, y: -2, z: 8, id: 'MG-01', sector: 'Sector A-1', status: 'high' },
+        { x: 6, y: -6, z: -5, id: 'MG-02', sector: 'Sector B-4', status: 'elevated' },
+        { x: 14, y: -1, z: 12, id: 'MG-03', sector: 'Sector C-2', status: 'normal' },
+        { x: -7, y: -10, z: -8, id: 'MG-04', sector: 'Decline-D', status: 'normal' }
+      ];
+
+      const sensorColorMap = {
+        normal: 0x06b6d4,
+        elevated: 0xd97706,
+        high: 0xdc2626
+      };
+
+      sensorPositions.forEach(item => {
+        const group = new THREE.Group();
+
+        // Node Box
+        const boxGeom = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+        const boxMat = new THREE.MeshPhongMaterial({
+          color: sensorColorMap[item.status],
+          emissive: sensorColorMap[item.status],
+          emissiveIntensity: 0.5
+        });
+        const box = new THREE.Mesh(boxGeom, boxMat);
+        group.add(box);
+
+        // Glow Sphere
+        const glowGeom = new THREE.SphereGeometry(1.2, 16, 16);
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: sensorColorMap[item.status],
+          transparent: true,
+          opacity: 0.35,
+          wireframe: true
+        });
+        const glow = new THREE.Mesh(glowGeom, glowMat);
+        group.add(glow);
+
+        // Vertical Laser Tether to Surface
+        const lineMat = new THREE.LineBasicMaterial({
+          color: sensorColorMap[item.status],
+          transparent: true,
+          opacity: 0.4
+        });
+        const linePoints = [
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, Math.abs(item.y) + 4, 0)
+        ];
+        const lineGeom = new THREE.BufferGeometry().setFromPoints(linePoints);
+        const line = new THREE.Line(lineGeom, lineMat);
+        group.add(line);
+
+        group.position.set(item.x, item.y, item.z);
+        scene.add(group);
+
+        sensors.push({ group, glow, item });
+      });
+
+      // 6. Subsurface Particles
+      const particleCount = 1800;
+      const partGeo = new THREE.BufferGeometry();
+      const partPositions = new Float32Array(particleCount * 3);
+      for (let p = 0; p < particleCount * 3; p += 3) {
+        partPositions[p] = (Math.random() - 0.5) * 80;
+        partPositions[p + 1] = (Math.random() - 0.5) * 40 - 8;
+        partPositions[p + 2] = (Math.random() - 0.5) * 80;
+      }
+      partGeo.setAttribute('position', new THREE.BufferAttribute(partPositions, 3));
+      const partMat = new THREE.PointsMaterial({
+        color: 0x38bdf8,
+        size: 0.14,
+        transparent: true,
+        opacity: 0.35
+      });
+      const particles = new THREE.Points(partGeo, partMat);
+      scene.add(particles);
+
+      // 7. Scroll Interaction
+      let scrollY = 0;
+      let targetScrollY = 0;
+      let mouseX = 0;
+      let mouseY = 0;
+
+      window.addEventListener('scroll', () => {
+        targetScrollY = window.scrollY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      // 8. Animation Loop
+      function animate() {
+        requestAnimationFrame(animate);
+
+        scrollY += (targetScrollY - scrollY) * 0.08;
+        const maxScroll = Math.max(document.body.scrollHeight - window.innerHeight, 1);
+        const scrollProgress = Math.min(Math.max(scrollY / maxScroll, 0), 1);
+
+        const time = Date.now() * 0.001;
+
+        const orbitRadius = 42 - scrollProgress * 12;
+        const angle = scrollProgress * Math.PI * 1.2 + time * 0.04;
+
+        camera.position.x = orbitRadius * Math.cos(angle) + mouseX * 3;
+        camera.position.z = orbitRadius * Math.sin(angle) + mouseY * 3;
+        camera.position.y = 22 - (scrollProgress * 28) - mouseY * 2;
+
+        const targetCenterY = -6 - (scrollProgress * 10);
+        camera.lookAt(0, targetCenterY, 0);
+
+        meshes.forEach((mesh) => {
+          const pos = mesh.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i);
+            const vz = pos.getZ(i);
+            const vy = pos.getY(i);
+
+            const distA1 = Math.sqrt(Math.pow(vx + 12, 2) + Math.pow(vz - 8, 2));
+            if (distA1 < 14) {
+              const inf = 1 - distA1 / 14;
+              pos.setY(i, vy - (inf * 0.45 * (0.3 + scrollProgress * 0.7)) * Math.sin(time * 2.5 + distA1));
+            }
+          }
+          pos.needsUpdate = true;
+        });
+
+        sensors.forEach((s) => {
+          const speed = s.item.status === 'high' ? 10 : 3;
+          const scale = 1.0 + Math.sin(time * speed) * (s.item.status === 'high' ? 0.3 : 0.12);
+          s.glow.scale.set(scale, scale, scale);
+        });
+
+        strataGroup.rotation.y = time * 0.01;
+        particles.rotation.y = -time * 0.015;
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      animate();
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.25 });
+
+      document.querySelectorAll('.story-card').forEach(card => {
+        observer.observe(card);
+      });
+    });
+  </script>
+</body>
+</html>

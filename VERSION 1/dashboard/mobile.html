@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MineGuard Field Unit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: rgba(99, 220, 210, 0.12);
+      --glow: rgba(99, 220, 210, 0.06);
+      --teal: #63dcd2;
+      --teal-dim: #3ba89e;
+      --orange: #ff8c42;
+      --red: #ff4757;
+      --green: #2ed573;
+      --purple: #a855f7;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* ── Top Bar ────────────────────────────── */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #111827 0%, #0f1729 100%);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .topbar-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--teal), #2dd4bf);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: #0a0e17;
+    }
+    .topbar-title { font-weight: 600; font-size: 14px; letter-spacing: 0.5px; }
+    .topbar-sub { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+    .conn-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--red); transition: background 0.3s;
+    }
+    .conn-dot.live { background: var(--green); box-shadow: 0 0 8px rgba(46,213,115,0.6); }
+
+    /* ── Setup Panel ────────────────────────── */
+    .setup-panel {
+      margin: 12px; padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .setup-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .setup-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; min-width: 70px; }
+    .setup-input, .setup-select {
+      flex: 1; background: var(--surface2); color: var(--text);
+      border: 1px solid var(--border); padding: 10px 12px;
+      border-radius: 10px; font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; outline: none;
+    }
+    .setup-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+    }
+    .connect-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px;
+      cursor: pointer; transition: all 0.2s;
+      background: linear-gradient(135deg, var(--teal), #2dd4bf);
+      color: #0a0e17; letter-spacing: 0.5px;
+    }
+    .connect-btn:active { transform: scale(0.97); }
+    .connect-btn.connected {
+      background: linear-gradient(135deg, var(--red), #ff6b81);
+      color: white;
+    }
+    .sensor-toggle-btn {
+      width: 100%; padding: 10px; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600;
+      background: rgba(99, 220, 210, 0.08); color: var(--teal); cursor: pointer;
+    }
+    .sensor-toggle-btn.active {
+      background: rgba(46, 213, 115, 0.15); border-color: var(--green); color: var(--green);
+    }
+
+    /* ── Live Telemetry Strip ───────────────── */
+    .telemetry-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin: 0 12px 10px;
+    }
+    .tele-cell {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 8px; text-align: center;
+    }
+    .tele-label { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .tele-val {
+      font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600;
+      color: var(--teal); margin-top: 2px;
+    }
+
+    /* ── Waveform Canvas ────────────────────── */
+    .wave-section {
+      margin: 0 12px 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px; position: relative; overflow: hidden;
+    }
+    .wave-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+    }
+    .wave-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .wave-live {
+      font-size: 9px; color: var(--green); font-family: 'IBM Plex Mono', monospace;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .wave-live::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--green); animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.3; } }
+    canvas#waveCanvas { width: 100%; height: 80px; display: block; }
+
+    /* ── Event Triggers ─────────────────────── */
+    .triggers-section {
+      margin: 0 12px 10px;
+    }
+    .triggers-header {
+      font-size: 10px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 1px; font-weight: 600; margin-bottom: 8px; padding-left: 4px;
+    }
+    .triggers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .trigger-btn {
+      padding: 16px 10px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); cursor: pointer; transition: all 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .trigger-btn:active { transform: scale(0.95); }
+    .trigger-btn .t-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .trigger-btn .t-name { font-size: 11px; font-weight: 600; color: var(--text); }
+    .trigger-btn .t-desc { font-size: 8px; color: var(--muted); text-align: center; line-height: 1.3; }
+
+    .trigger-btn.shake .t-icon { background: rgba(255,71,87,0.15); color: var(--red); }
+    .trigger-btn.shake:active { border-color: var(--red); background: rgba(255,71,87,0.08); }
+    .trigger-btn.tilt .t-icon { background: rgba(255,140,66,0.15); color: var(--orange); }
+    .trigger-btn.tilt:active { border-color: var(--orange); background: rgba(255,140,66,0.08); }
+    .trigger-btn.slide .t-icon { background: rgba(168,85,247,0.15); color: var(--purple); }
+    .trigger-btn.slide:active { border-color: var(--purple); background: rgba(168,85,247,0.08); }
+    .trigger-btn.normal .t-icon { background: rgba(46,213,115,0.15); color: var(--green); }
+    .trigger-btn.normal:active { border-color: var(--green); background: rgba(46,213,115,0.08); }
+
+    .trigger-btn.active-event {
+      animation: eventPulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes eventPulse {
+      from { box-shadow: 0 0 0 0 rgba(99,220,210,0); }
+      to { box-shadow: 0 0 12px 2px rgba(99,220,210,0.25); }
+    }
+
+    /* ── Severity Slider ────────────────────── */
+    .severity-section {
+      margin: 0 12px 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .sev-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .sev-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .sev-value {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .sev-SMALL { color: var(--green); background: rgba(46,213,115,0.1); }
+    .sev-MEDIUM { color: var(--orange); background: rgba(255,140,66,0.1); }
+    .sev-LARGE { color: var(--red); background: rgba(255,71,87,0.1); }
+    .sev-VERY_LARGE { color: #ff2d4a; background: rgba(255,45,74,0.15); }
+    input[type=range] {
+      width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+      background: linear-gradient(to right, var(--green) 0%, var(--orange) 40%, var(--red) 70%, #ff2d4a 100%);
+      border-radius: 3px; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px;
+      border-radius: 50%; background: white; border: 3px solid var(--teal);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3); cursor: pointer;
+    }
+
+    /* ── Alert Banner ───────────────────────── */
+    .alert-banner {
+      margin: 0 12px 10px; padding: 14px; border-radius: var(--radius);
+      text-align: center; transition: all 0.3s; display: none;
+    }
+    .alert-banner.show { display: block; }
+    .alert-banner.high {
+      background: linear-gradient(135deg, rgba(255,71,87,0.15), rgba(255,45,74,0.08));
+      border: 1px solid rgba(255,71,87,0.5);
+      animation: alertShake 0.3s ease-in-out;
+    }
+    .alert-banner.elevated {
+      background: linear-gradient(135deg, rgba(255,140,66,0.12), rgba(255,165,0,0.06));
+      border: 1px solid rgba(255,140,66,0.4);
+    }
+    .alert-banner.normal {
+      background: linear-gradient(135deg, rgba(46,213,115,0.1), rgba(46,213,115,0.04));
+      border: 1px solid rgba(46,213,115,0.3);
+    }
+    .alert-banner.proximity {
+      background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(139,92,246,0.06));
+      border: 1px solid rgba(168,85,247,0.5);
+      animation: alertShake 0.3s ease-in-out;
+    }
+    @keyframes alertShake { 20%,80% { transform: translateX(-2px); } 40%,60% { transform: translateX(2px); } }
+    .alert-title { font-weight: 700; font-size: 14px; }
+    .alert-sub { font-size: 10px; color: var(--muted); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+    /* ── Packet Log ──────────────────────────── */
+    .packet-log {
+      margin: 0 12px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .log-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+    }
+    .log-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .log-count {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+      color: var(--teal); background: rgba(99,220,210,0.1);
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .log-entries {
+      max-height: 110px; overflow-y: auto; padding: 6px 10px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+      color: var(--muted); line-height: 1.7;
+    }
+    .log-entries .sent { color: var(--teal); }
+    .log-entries .recv { color: var(--green); }
+    .log-entries .err { color: var(--red); }
+    .log-entries .ts { color: #475569; }
+
+    /* ── Scrollbar ───────────────────────────── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">M</div>
+      <div>
+        <div class="topbar-title">MINEGUARD FIELD UNIT</div>
+        <div class="topbar-sub" id="nodeLabel">NOT ASSIGNED</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="connText" style="font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">OFFLINE</span>
+      <div class="conn-dot" id="connDot"></div>
+    </div>
+  </div>
+
+  <!-- Setup -->
+  <div class="setup-panel" id="setupPanel">
+    <div class="setup-row">
+      <span class="setup-label">Server Host</span>
+      <input type="text" class="setup-input" id="hostInput" value="" placeholder="Auto-detected from URL">
+    </div>
+    <div class="setup-row">
+      <span class="setup-label">Node ID</span>
+      <select class="setup-select" id="nodeSelect">
+        <option value="auto">🔄 Auto-assign (recommended)</option>
+        <option value="MG-01">MG-01 &middot; Sector A-1</option>
+        <option value="MG-02">MG-02 &middot; Sector B-4</option>
+        <option value="MG-03">MG-03 &middot; Sector C-2</option>
+        <option value="MG-04">MG-04 &middot; Sector D-9</option>
+        <option value="MG-05">MG-05 &middot; Sector E-1</option>
+        <option value="MG-06">MG-06 &middot; Sector F-2</option>
+        <option value="MG-07">MG-07 &middot; Sector G-3</option>
+        <option value="MG-08">MG-08 &middot; Sector H-4</option>
+        <option value="MG-09">MG-09 &middot; Sector I-5</option>
+      </select>
+    </div>
+    <button class="connect-btn" id="connectBtn" onclick="toggleConnection()">TAP TO JOIN AS SENSOR NODE</button>
+    <button class="sensor-toggle-btn" id="btnHardwareSensors" onclick="toggleHardwareSensors()">ENABLE HARDWARE MOTION SENSORS</button>
+  </div>
+
+  <!-- Alert Banner -->
+  <div class="alert-banner" id="alertBanner">
+    <div class="alert-title" id="alertTitle">NORMAL</div>
+    <div class="alert-sub" id="alertSub">No anomalies detected</div>
+  </div>
+
+  <!-- Live Telemetry -->
+  <div class="telemetry-strip">
+    <div class="tele-cell"><div class="tele-label">Acc RMS</div><div class="tele-val" id="tvAcc">--</div></div>
+    <div class="tele-cell"><div class="tele-label">Gyro</div><div class="tele-val" id="tvGyro">--</div></div>
+    <div class="tele-cell"><div class="tele-label">Roll</div><div class="tele-val" id="tvRoll">--</div></div>
+    <div class="tele-cell"><div class="tele-label">Packets</div><div class="tele-val" id="tvPkts">0</div></div>
+  </div>
+
+  <!-- Waveform -->
+  <div class="wave-section">
+    <div class="wave-header">
+      <span class="wave-title">Accelerometer Signal</span>
+      <span class="wave-live" id="waveLive" style="display:none;">STREAMING</span>
+    </div>
+    <canvas id="waveCanvas" height="80"></canvas>
+  </div>
+
+  <!-- Event Triggers -->
+  <div class="triggers-section">
+    <div class="triggers-header">Simulate Ground Event</div>
+    <div class="triggers-grid">
+      <button class="trigger-btn shake" onclick="triggerEvent('SHAKE')" id="btnShake">
+        <div class="t-icon">⚡</div>
+        <div class="t-name">Seismic Shock</div>
+        <div class="t-desc">Sudden ground vibration burst</div>
+      </button>
+      <button class="trigger-btn tilt" onclick="triggerEvent('MOVEMENT')" id="btnMovement">
+        <div class="t-icon">↗</div>
+        <div class="t-name">Ground Tilt</div>
+        <div class="t-desc">Sustained surface inclination</div>
+      </button>
+      <button class="trigger-btn slide" onclick="triggerEvent('PROGRESSIVE')" id="btnProgressive">
+        <div class="t-icon">📉</div>
+        <div class="t-name">Subsidence</div>
+        <div class="t-desc">Slow progressive sinking</div>
+      </button>
+      <button class="trigger-btn normal" onclick="triggerEvent('NORMAL')" id="btnNormal">
+        <div class="t-icon">✓</div>
+        <div class="t-name">Stable Ground</div>
+        <div class="t-desc">Return to baseline normal</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Severity -->
+  <div class="severity-section">
+    <div class="sev-header">
+      <span class="sev-title">Event Magnitude</span>
+      <span class="sev-value sev-MEDIUM" id="sevLabel">MEDIUM</span>
+    </div>
+    <input type="range" min="0" max="3" step="1" value="1" id="sevSlider" oninput="updateSeverity()">
+  </div>
+
+  <!-- Packet Log -->
+  <div class="packet-log">
+    <div class="log-header">
+      <span class="log-title">Transmission Log</span>
+      <span class="log-count" id="pktCount">0 packets</span>
+    </div>
+    <div class="log-entries" id="logEntries">Awaiting deployment...</div>
+  </div>
+
+<script>
+// ── State ──────────────────────────────────────────────────
+let ws = null;
+let connected = false;
+let activeEvent = null;
+let severity = 'MEDIUM';
+let packetsSent = 0;
+let sendInterval = null;
+let waveData = new Float32Array(200).fill(0);
+let waveCtx = null;
+let currentLat = null;
+let currentLng = null;
+let geoWatchId = null;
+
+// Hardware Sensor State
+let hardwareSensorsActive = false;
+let realAcc = { x: 0, y: 0, z: 9.81, rms: 9.81 };
+let realGyro = { x: 0, y: 0, z: 0, rms: 0 };
+let realOrient = { roll: 0, pitch: 0 };
+
+const SEV_MAP = ['SMALL','MEDIUM','LARGE','VERY_LARGE'];
+const SEV_MAGS = { SMALL:[0.7,1.2], MEDIUM:[1.5,2.7], LARGE:[3.0,5.0], VERY_LARGE:[6.0,10.0] };
+
+// ── Elements ───────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const connDot = $('connDot'), connText = $('connText'), nodeLabel = $('nodeLabel');
+const alertBanner = $('alertBanner'), alertTitle = $('alertTitle'), alertSub = $('alertSub');
+const connectBtn = $('connectBtn');
+
+// Auto-fill host based on current page URL
+document.addEventListener('DOMContentLoaded', () => {
+  const defaultHost = location.hostname ? `${location.hostname}:8080` : 'localhost:8080';
+  const hostIn = $('hostInput');
+  if (hostIn) hostIn.value = defaultHost;
+});
+
+// Auto-assign: pick the lowest MG-XX not already in registry
+async function resolveNodeId() {
+  const sel = $('nodeSelect').value;
+  if (sel !== 'auto') return sel;
+  const hostVal = $('hostInput').value.trim() || 'localhost:8080';
+  try {
+    const res = await fetch(`http://${hostVal}/api/nodes`);
+    const data = await res.json();
+    const taken = new Set((data.nodes || []).map(n => n.node_id));
+    for (let i = 1; i <= 9; i++) {
+      const id = `MG-0${i}`;
+      if (!taken.has(id)) return id;
+    }
+  } catch (e) { /* fallback */ }
+  // Fallback: use timestamp-based unique ID
+  return `MG-${String(Date.now()).slice(-3)}`;
+}
+
+// ── Hardware Sensor Ingestion ──────────────────────────────
+function toggleHardwareSensors() {
+  const btn = $('btnHardwareSensors');
+  if (!hardwareSensorsActive) {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission()
+        .then(permissionState => {
+          if (permissionState === 'granted') {
+            startHardwareSensors();
+          } else {
+            alert('Sensor permission was denied.');
+          }
+        })
+        .catch(err => {
+          console.error(err);
+          startHardwareSensors();
+        });
+    } else {
+      startHardwareSensors();
+    }
+  } else {
+    stopHardwareSensors();
+  }
+}
+
+function startHardwareSensors() {
+  hardwareSensorsActive = true;
+  const btn = $('btnHardwareSensors');
+  btn.classList.add('active');
+  btn.innerText = 'HARDWARE SENSORS: LIVE ACTIVE';
+
+  window.addEventListener('devicemotion', handleMotion, true);
+  window.addEventListener('deviceorientation', handleOrientation, true);
+  logEntry('recv', 'Hardware accelerometer & gyro attached');
+}
+
+function stopHardwareSensors() {
+  hardwareSensorsActive = false;
+  const btn = $('btnHardwareSensors');
+  btn.classList.remove('active');
+  btn.innerText = 'ENABLE HARDWARE MOTION SENSORS';
+
+  window.removeEventListener('devicemotion', handleMotion, true);
+  window.removeEventListener('deviceorientation', handleOrientation, true);
+}
+
+function handleMotion(e) {
+  if (!e.accelerationIncludingGravity) return;
+  const a = e.accelerationIncludingGravity;
+  realAcc.x = a.x || 0;
+  realAcc.y = a.y || 0;
+  realAcc.z = a.z || 9.81;
+  realAcc.rms = Math.sqrt(realAcc.x*realAcc.x + realAcc.y*realAcc.y + realAcc.z*realAcc.z);
+
+  if (e.rotationRate) {
+    const r = e.rotationRate;
+    realGyro.x = (r.alpha || 0) * (Math.PI / 180);
+    realGyro.y = (r.beta || 0) * (Math.PI / 180);
+    realGyro.z = (r.gamma || 0) * (Math.PI / 180);
+    realGyro.rms = Math.sqrt(realGyro.x*realGyro.x + realGyro.y*realGyro.y + realGyro.z*realGyro.z);
+  }
+}
+
+function handleOrientation(e) {
+  realOrient.roll = e.gamma || 0; // roll
+  realOrient.pitch = e.beta || 0; // pitch
+}
+
+// ── Severity ───────────────────────────────────────────────
+function updateSeverity() {
+  const idx = parseInt($('sevSlider').value);
+  severity = SEV_MAP[idx];
+  const label = $('sevLabel');
+  label.textContent = severity;
+  label.className = 'sev-value sev-' + severity;
+}
+
+// ── Connection ──────────────────────────────────────────────────
+async function toggleConnection() {
+  if (connected) { disconnect(); return; }
+  const nodeId = await resolveNodeId();
+  // Update the selector to show the assigned ID
+  let opt = $('nodeSelect').querySelector(`option[value="${nodeId}"]`);
+  if (!opt) {
+    opt = document.createElement('option');
+    opt.value = nodeId; opt.textContent = nodeId;
+    $('nodeSelect').appendChild(opt);
+  }
+  $('nodeSelect').value = nodeId;
+
+  const hostVal = $('hostInput').value.trim() || 'localhost:8080';
+  const url = `ws://${hostVal}/ws/node/${nodeId}`;
+  
+  logEntry('sent', `Connecting ${url}...`);
+  ws = new WebSocket(url);
+  
+  ws.onopen = () => {
+    connected = true;
+    connDot.classList.add('live');
+    connText.textContent = 'LIVE';
+    nodeLabel.textContent = nodeId + ' · DEPLOYED';
+    connectBtn.textContent = 'DISCONNECT NODE';
+    connectBtn.classList.add('connected');
+    $('waveLive').style.display = 'flex';
+
+    ws.send(JSON.stringify({ type: 'register', node_id: nodeId, platform: 'web-field-unit' }));
+    logEntry('sent', `Registered as ${nodeId}`);
+
+    // Start continuous transmission every 3s for fast sync
+    sendInterval = setInterval(() => sendPacket(), 3000);
+    // Send first packet immediately
+    setTimeout(() => sendPacket(), 300);
+  };
+
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ack') {
+        const risk = msg.risk_level || 'NORMAL';
+        logEntry('recv', `ACK: ${risk} (window=${msg.window_id||'?'})`);
+        showAlert(risk, msg);
+      } else if (msg.type === 'alert') {
+        logEntry('recv', `ALERT: ${msg.risk_level} — ${msg.event_type||'?'}`);
+        showAlert(msg.risk_level || 'HIGH', msg);
+        if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+      } else if (msg.type === 'config') {
+        logEntry('recv', `Config: zone=${msg.layout?.zone||'?'}`);
+      }
+    } catch(err) { logEntry('err', 'Parse error: ' + err.message); }
+  };
+
+  ws.onclose = () => {
+    logEntry('err', 'Connection closed');
+    disconnect();
+    // Auto-reconnect after 3s
+    setTimeout(() => { if (!connected) toggleConnection(); }, 3000);
+  };
+
+  ws.onerror = () => { logEntry('err', 'WebSocket error'); };
+}
+
+function disconnect() {
+  if (ws) { try { ws.close(); } catch(e){} ws = null; }
+  connected = false;
+  clearInterval(sendInterval);
+  connDot.classList.remove('live');
+  connText.textContent = 'OFFLINE';
+  nodeLabel.textContent = 'NOT ASSIGNED';
+  connectBtn.textContent = 'DEPLOY SENSOR NODE';
+  connectBtn.classList.remove('connected');
+  $('waveLive').style.display = 'none';
+}
+
+// ── Packet Generation ──────────────────────────────────────
+function rand(lo, hi) { return lo + Math.random() * (hi - lo); }
+function noise(v, pct=0.08) { return v * (1 + (Math.random()-0.5)*2*pct); }
+
+function generateFeatures(eventType, sev) {
+  // If physical hardware motion sensors are active and no simulated override is set
+  if (hardwareSensorsActive && !activeEvent) {
+    return {
+      roll_mean: realOrient.roll,
+      roll_std: 0.1,
+      pitch_mean: realOrient.pitch,
+      pitch_std: 0.1,
+      roll_range: Math.abs(realOrient.roll),
+      pitch_range: Math.abs(realOrient.pitch),
+      orientation_change: Math.abs(realOrient.roll) + Math.abs(realOrient.pitch),
+      acc_rms: realAcc.rms,
+      acc_peak: Math.max(Math.abs(realAcc.x), Math.abs(realAcc.y), Math.abs(realAcc.z)),
+      acc_mean: realAcc.rms,
+      acc_std: 0.2,
+      jerk_rms: 0.05,
+      jerk_mean: 0.04,
+      gyro_rms: realGyro.rms,
+      gyro_peak: Math.max(Math.abs(realGyro.x), Math.abs(realGyro.y), Math.abs(realGyro.z)),
+      gyro_mean: realGyro.rms,
+    };
+  }
+
+  const [lo, hi] = SEV_MAGS[sev] || [1,2];
+  const m = rand(lo, hi);
+  
+  // Baseline (phone at rest)
+  let f = {
+    roll_mean: rand(0,2), roll_std: rand(0.05,0.2),
+    pitch_mean: rand(0,2), pitch_std: rand(0.05,0.2),
+    roll_range: rand(0.1,0.8), pitch_range: rand(0.1,0.8),
+    orientation_change: rand(0.01,0.3),
+    acc_rms: rand(9.6,10.2), acc_peak: rand(9.7,10.8),
+    acc_mean: rand(9.7,10.0), acc_std: rand(0.05,0.2),
+    jerk_rms: rand(0.01,0.1), jerk_mean: rand(0.01,0.08),
+    gyro_rms: rand(0.005,0.05), gyro_peak: rand(0.01,0.1),
+    gyro_mean: rand(0.001,0.03),
+  };
+
+  if (eventType === 'SHAKE') {
+    f.acc_rms = noise(9.81 + 4.5*m);
+    f.acc_peak = noise(9.81 + 12*m);
+    f.acc_std = noise(2*m);
+    f.jerk_rms = noise(1.5*m);
+    f.jerk_mean = noise(0.8*m);
+    f.gyro_rms = noise(0.5*m);
+    f.gyro_peak = noise(1.2*m);
+    f.orientation_change = noise(10*m);
+    f.roll_std = noise(1.5*m);
+    f.pitch_std = noise(1.5*m);
+    f.roll_range = noise(8*m);
+    f.pitch_range = noise(8*m);
+  } else if (eventType === 'MOVEMENT') {
+    f.roll_mean = noise(5*m);
+    f.pitch_mean = noise(4*m);
+    f.roll_range = noise(3*m);
+    f.pitch_range = noise(2.5*m);
+    f.orientation_change = noise(8*m);
+    f.acc_rms = noise(9.81 + 1.5*m);
+    f.acc_peak = noise(9.81 + 4*m);
+    f.acc_std = noise(0.8*m);
+    f.gyro_rms = noise(0.2*m);
+  } else if (eventType === 'PROGRESSIVE') {
+    f.roll_mean = noise(2*m);
+    f.pitch_mean = noise(3.5*m);
+    f.orientation_change = noise(6*m);
+    f.acc_rms = noise(9.81 + 0.8*m);
+    f.acc_peak = noise(9.81 + 2*m);
+    f.acc_std = noise(0.5*m);
+    f.jerk_rms = noise(0.2*m);
+    f.gyro_rms = noise(0.1*m);
+  }
+  return f;
+}
+
+function sendPacket() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const nodeId = $('nodeSelect').value;
+  const now = new Date();
+  const eventType = activeEvent || 'NORMAL';
+  const feats = generateFeatures(eventType, severity);
+
+  const packet = {
+    type: 'feature_packet',
+    node_id: nodeId,
+    window_start: new Date(now - 10000).toISOString(),
+    window_end: now.toISOString(),
+    sample_count: Math.floor(rand(480,510)),
+    battery: Math.floor(rand(60,100)),
+    forced_alert: eventType === 'PROGRESSIVE' ? 'SUBSIDENCE' : null,
+    lat: currentLat,
+    lng: currentLng,
+    ...feats
+  };
+
+  ws.send(JSON.stringify(packet));
+  packetsSent++;
+  $('tvPkts').textContent = packetsSent;
+  $('tvAcc').textContent = feats.acc_rms.toFixed(1);
+  $('tvGyro').textContent = feats.gyro_rms.toFixed(2);
+  $('tvRoll').textContent = feats.roll_mean.toFixed(1) + '°';
+  $('pktCount').textContent = packetsSent + ' packets';
+  logEntry('sent', `PKT#${packetsSent} ${eventType} acc=${feats.acc_rms.toFixed(1)} gyro=${feats.gyro_rms.toFixed(2)}`);
+
+  // Update waveform
+  pushWave(feats.acc_rms);
+}
+
+// ── Event Triggers ─────────────────────────────────────────
+function triggerEvent(type) {
+  // Clear previous active
+  document.querySelectorAll('.trigger-btn').forEach(b => b.classList.remove('active-event'));
+
+  if (type === 'NORMAL') {
+    activeEvent = null;
+    logEntry('sent', 'Event cleared → BASELINE');
+  } else {
+    activeEvent = type;
+    const btnId = { SHAKE:'btnShake', MOVEMENT:'btnMovement', PROGRESSIVE:'btnProgressive' }[type];
+    if (btnId) $(btnId).classList.add('active-event');
+    logEntry('sent', `Event set: ${type} × ${severity}`);
+    // Send packet immediately on trigger
+    sendPacket();
+    // And another 2s later for faster response
+    setTimeout(() => sendPacket(), 2000);
+  }
+}
+
+// ── Alert Display ──────────────────────────────────────────
+function showAlert(risk, msg) {
+  alertBanner.classList.remove('high','elevated','normal','proximity');
+  alertBanner.classList.add('show');
+
+  // Proximity contact
+  if (msg && (msg.event_type === 'PROXIMITY_CONTACT' || msg.alert_type === 'PROXIMITY')) {
+    alertBanner.classList.add('proximity');
+    alertTitle.textContent = '📡 PROXIMITY CONTACT';
+    alertTitle.style.color = '#a855f7';
+    const distStr = msg.distance_m != null ? `${msg.distance_m} m` : '< 5 m';
+    alertSub.textContent = `Too close to ${msg.contact_node || 'another unit'} · Dist: ${distStr}`;
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 100]);
+    return;
+  }
+
+  if (risk === 'HIGH') {
+    alertBanner.classList.add('high');
+    alertTitle.textContent = '⚠ HIGH RISK DETECTED';
+    alertTitle.style.color = '#ff4757';
+    alertSub.textContent = `${msg.event_type||'ANOMALY'} · Score: ${msg.anomaly_score||'?'}`;
+  } else if (risk === 'ELEVATED') {
+    alertBanner.classList.add('elevated');
+    alertTitle.textContent = 'ELEVATED ACTIVITY';
+    alertTitle.style.color = '#ff8c42';
+    alertSub.textContent = `${msg.event_type||'?'} · Score: ${msg.anomaly_score||'?'}`;
+  } else {
+    alertBanner.classList.add('normal');
+    alertTitle.textContent = 'GROUND STABLE';
+    alertTitle.style.color = '#2ed573';
+    alertSub.textContent = 'Normal baseline conditions';
+  }
+}
+
+// ── Waveform Rendering ─────────────────────────────────────
+function initWave() {
+  const canvas = $('waveCanvas');
+  canvas.width = canvas.clientWidth * 2;
+  canvas.height = 160;
+  waveCtx = canvas.getContext('2d');
+}
+
+function pushWave(val) {
+  waveData.copyWithin(0, 1);
+  waveData[waveData.length - 1] = val;
+  drawWave();
+}
+
+function drawWave() {
+  if (!waveCtx) return;
+  const c = waveCtx;
+  const w = c.canvas.width, h = c.canvas.height;
+  c.clearRect(0, 0, w, h);
+
+  // Grid
+  c.strokeStyle = 'rgba(99,220,210,0.06)';
+  c.lineWidth = 1;
+  for (let y = 0; y < h; y += h/4) { c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+
+  // Baseline reference (9.81 = normal gravity)
+  const baseY = h * 0.7;
+  c.strokeStyle = 'rgba(46,213,115,0.2)';
+  c.setLineDash([4,4]);
+  c.beginPath(); c.moveTo(0, baseY); c.lineTo(w, baseY); c.stroke();
+  c.setLineDash([]);
+
+  // Signal line
+  const grad = c.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, 'rgba(99,220,210,0.3)');
+  grad.addColorStop(0.7, '#63dcd2');
+  grad.addColorStop(1, '#2dd4bf');
+  c.strokeStyle = grad;
+  c.lineWidth = 2;
+  c.beginPath();
+  
+  const maxVal = 60;
+  for (let i = 0; i < waveData.length; i++) {
+    const x = (i / waveData.length) * w;
+    const norm = Math.min(waveData[i] / maxVal, 1);
+    const y = h - norm * h * 0.85 - 8;
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  }
+  c.stroke();
+
+  // Fill under curve
+  const lastX = w, lastY = h - Math.min(waveData[waveData.length-1] / maxVal, 1) * h * 0.85 - 8;
+  c.lineTo(lastX, h);
+  c.lineTo(0, h);
+  c.closePath();
+  const fillGrad = c.createLinearGradient(0, 0, 0, h);
+  fillGrad.addColorStop(0, 'rgba(99,220,210,0.12)');
+  fillGrad.addColorStop(1, 'rgba(99,220,210,0)');
+  c.fillStyle = fillGrad;
+  c.fill();
+}
+
+// Animate idle waveform noise
+function animateWave() {
+  if (connected) {
+    // Add tiny noise
+    waveData.copyWithin(0, 1);
+    const last = waveData[waveData.length - 2] || 9.81;
+    waveData[waveData.length - 1] = last + (Math.random() - 0.5) * 0.3;
+    drawWave();
+  }
+  requestAnimationFrame(animateWave);
+}
+
+// ── Logging ────────────────────────────────────────────────
+function logEntry(type, msg) {
+  const el = $('logEntries');
+  const ts = new Date().toLocaleTimeString('en-GB');
+  const cls = type === 'sent' ? 'sent' : type === 'recv' ? 'recv' : 'err';
+  const arrow = type === 'sent' ? '→' : type === 'recv' ? '←' : '✕';
+  el.innerHTML = `<div><span class="ts">${ts}</span> <span class="${cls}">${arrow} ${msg}</span></div>` + el.innerHTML;
+  // Keep max 40 entries
+  while (el.children.length > 40) el.removeChild(el.lastChild);
+}
+
+// ── Init ───────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  initWave();
+  animateWave();
+  updateSeverity();
+
+  if ('geolocation' in navigator) {
+    geoWatchId = navigator.geolocation.watchPosition(
+      pos => { currentLat = pos.coords.latitude; currentLng = pos.coords.longitude; },
+      err => console.warn('Geo error:', err),
+      { enableHighAccuracy: true }
+    );
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "trained_at": "2026-08-29T01:39:46",
+  "dataset": "synthetic_v1",
+  "total_windows": 66870,
+  "train_windows": 33561,
+  "val_windows": 16758,
+  "test_windows": 16551,
+  "if_threshold": -0.52508,
+  "ae_threshold": 1.41375,
+  "event_classifier_f1": 0.995,
+  "severity_classifier_f1": 0.875,
+  "training_time_sec": 98.1
+}

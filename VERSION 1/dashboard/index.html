@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MineGuard — Distributed Ground Deformation Intelligence</title>
+  <meta name="description" content="Real-time distributed sensor fusion dashboard for underground mine safety monitoring using AI-driven anomaly detection and spatial risk mapping." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header" id="main-header">
+    <div class="header-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2L3 9v14l13 7 13-7V9L16 2z" stroke="url(#brandGrad)" stroke-width="1.5" fill="none"/>
+          <circle cx="16" cy="16" r="4" fill="url(#brandGrad)"/>
+          <path d="M16 12v-6M16 20v6M12 16H6M20 16h6" stroke="url(#brandGrad)" stroke-width="1.2" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00d4ff"/>
+              <stop offset="1" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-name">MineGuard</h1>
+        <p class="brand-subtitle">Distributed Ground Deformation Intelligence</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-pill" id="server-status">
+        <span class="status-dot connecting"></span>
+        <span id="status-label">Connecting…</span>
+      </div>
+      <div class="header-meta">
+        <span id="node-count">0 nodes</span>
+        <span class="sep">·</span>
+        <span id="server-time">--:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main layout -->
+  <main class="main-grid">
+
+    <!-- LEFT COLUMN: Node Grid + Alerts -->
+    <aside class="sidebar">
+
+      <!-- Node cards -->
+      <section class="panel" id="node-panel">
+        <div class="panel-header">
+          <h2>Sensor Nodes</h2>
+          <span class="badge" id="active-nodes-badge">0 active</span>
+        </div>
+        <div class="node-grid" id="node-grid">
+          <div class="node-empty">No nodes connected yet.<br/>Start the phone app and connect to this server.</div>
+        </div>
+      </section>
+
+      <!-- Alert feed -->
+      <section class="panel" id="alert-panel">
+        <div class="panel-header">
+          <h2>Alert Feed</h2>
+          <span class="badge badge-red" id="alert-count">0</span>
+        </div>
+        <div class="alert-list" id="alert-list">
+          <div class="alert-empty">No alerts. System nominal.</div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- CENTER: Heatmap + Timeseries -->
+    <section class="center-col">
+
+      <!-- Spatial heatmap -->
+      <div class="panel heatmap-panel">
+        <div class="panel-header">
+          <h2>Spatial Risk Map</h2>
+          <div class="heatmap-legend" id="heatmap-legend">
+            <span class="legend-item normal">Normal</span>
+            <span class="legend-item watch">Watch</span>
+            <span class="legend-item elevated">Elevated</span>
+            <span class="legend-item high">High</span>
+          </div>
+        </div>
+        <div class="heatmap-container" id="heatmap-container">
+          <svg id="heatmap-svg"></svg>
+          <div class="node-overlay" id="node-overlay"></div>
+        </div>
+      </div>
+
+      <!-- Timeseries charts -->
+      <div class="panel charts-panel">
+        <div class="panel-header">
+          <h2>Sensor Timeseries</h2>
+          <div class="chart-tabs" id="chart-tabs">
+            <button class="tab active" data-metric="anomaly_score">Anomaly</button>
+            <button class="tab" data-metric="acc_rms">Accel RMS</button>
+            <button class="tab" data-metric="gyro_rms">Gyro RMS</button>
+            <button class="tab" data-metric="roll_mean">Roll</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="timeseries-chart"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: NLP + Evaluation -->
+    <aside class="right-sidebar">
+
+      <!-- NLP Explanation panel -->
+      <section class="panel nlp-panel">
+        <div class="panel-header">
+          <h2>AI Explanation</h2>
+          <div class="risk-badge" id="global-risk-badge">NORMAL</div>
+        </div>
+        <div class="nlp-content" id="nlp-content">
+          <p class="nlp-placeholder">The system will explain anomalies here in plain language as they are detected.</p>
+        </div>
+        <div class="nlp-query">
+          <input type="text" id="nlp-input" placeholder="Ask: Why did Zone B escalate?" />
+          <button id="nlp-submit">Ask</button>
+        </div>
+      </section>
+
+      <!-- Experiment evaluation -->
+      <section class="panel eval-panel">
+        <div class="panel-header">
+          <h2>Experiment Evaluation</h2>
+          <button class="btn-ghost" id="reload-eval">↻ Refresh</button>
+        </div>
+        <div class="eval-content" id="eval-content">
+          <div class="eval-empty">No experiment data yet.<br/>Use the phone's Lab Mode to run an experiment.</div>
+        </div>
+      </section>
+
+      <!-- System stats -->
+      <section class="panel stats-panel">
+        <div class="panel-header">
+          <h2>System Stats</h2>
+        </div>
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Windows Received</span>
+            <span class="stat-value" id="stat-windows">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Alerts Fired</span>
+            <span class="stat-value" id="stat-alerts">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Anomalous Windows</span>
+            <span class="stat-value" id="stat-anomalous">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Detection Engine</span>
+            <span class="stat-value" id="stat-engine">IF + AE</span>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- Global alert toast -->
+  <div class="alert-toast" id="alert-toast" role="alert" aria-live="assertive">
+    <div class="toast-icon">🚨</div>
+    <div class="toast-body">
+      <div class="toast-title" id="toast-title">HIGH RISK DETECTED</div>
+      <div class="toast-msg" id="toast-msg"></div>
+    </div>
+    <button class="toast-close" id="toast-close">✕</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

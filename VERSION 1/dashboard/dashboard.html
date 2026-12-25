@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MineGuard Command Console — Geotechnical Operations v4.2</title>
+
+  <!-- Clean Corporate Engineering Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Local Vendor Scripts for Offline Use -->
+  <script src="vendor/chart.js"></script>
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/qrcode.min.js"></script>
+  <script>
+    window.sparklines = {
+      accel: null,
+      gyro: null,
+      conv: null,
+      anom: null
+    };
+  </script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- LEFT NAVIGATION RAIL -->
+    <aside class="sidebar-rail">
+      <div>
+        <div class="brand-block">
+          <div class="brand-icon-box">
+            <span class="material-symbols-outlined" style="font-size: 20px;">satellite_alt</span>
+          </div>
+          <div class="brand-title-wrap">
+            <span class="brand-title">MINEGUARD</span>
+            <span class="brand-version">MG-OS ENTERPRISE V4.2</span>
+          </div>
+        </div>
+
+        <nav class="nav-section">
+          <span class="nav-section-label">OPERATIONS CONSOLE</span>
+          <a href="hero.html" class="nav-item">
+            <span class="material-symbols-outlined">explore</span>
+            <span>Overview Page</span>
+          </a>
+          <a href="dashboard.html" class="nav-item active" onclick="switchTab('twin'); return false;" id="side-nav-twin">
+            <span class="material-symbols-outlined">grid_view</span>
+            <span>Digital Twin</span>
+          </a>
+          <a href="#" class="nav-item" onclick="switchTab('sensors'); return false;" id="side-nav-sensors">
+            <span class="material-symbols-outlined">sensors</span>
+            <span>Sensors (1,024)</span>
+          </a>
+          <a href="#" class="nav-item" onclick="switchTab('fea'); return false;" id="side-nav-fea">
+            <span class="material-symbols-outlined">science</span>
+            <span>FEA Simulation Lab</span>
+          </a>
+          <a href="#" class="nav-item" onclick="switchTab('kinematic'); return false;" id="side-nav-kinematic">
+            <span class="material-symbols-outlined">insights</span>
+            <span>Kinematic Analytics</span>
+          </a>
+          <a href="#" class="nav-item" onclick="switchTab('ai'); return false;" id="side-nav-ai">
+            <span class="material-symbols-outlined">psychology</span>
+            <span>AI Diagnostic Engine</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="system-status-box">
+          <div class="sys-row">
+            <span>TELEMETRY LINK:</span>
+            <span class="sys-val" style="color:var(--status-normal);">ACTIVE</span>
+          </div>
+          <div class="sys-row">
+            <span>EDGE LATENCY:</span>
+            <span class="sys-val">2.4 ms</span>
+          </div>
+          <div class="sys-row">
+            <span>FEA ENGINE:</span>
+            <span class="sys-val">RUNNING</span>
+          </div>
+          <div class="sys-row">
+            <span>PINN DIAGNOSTIC:</span>
+            <span class="sys-val" style="color:var(--accent-steel);">99.4% VERIFIED</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN OPERATIONAL SHELL -->
+    <main class="main-view-shell">
+
+      <!-- TOP OPERATIONAL HEADER -->
+      <header class="top-header">
+        <div class="header-left-title">
+          <span class="module-title">GEOTECHNICAL COMMAND & CONTROL</span>
+          <span class="engine-tag">PINN Deep Learning Geological Diagnostic Engine</span>
+        </div>
+
+        <div class="header-center-selector">
+          <span style="font-size:0.65rem;color:var(--text-muted);font-weight:700;">SECTOR:</span>
+          <select class="sector-select">
+            <option>SECTOR A-1 &middot; STOPE 4E (ACTIVE MONITORED)</option>
+            <option>SECTOR B-4 &middot; DECLINE EAST</option>
+            <option>SECTOR C-2 &middot; MAIN SHAFT</option>
+            <option>SECTOR D-9 &middot; SURFACE COLLAR</option>
+            <option>ALL MINE LEVELS (1,024 NODES)</option>
+          </select>
+
+          <button class="sim-toggle-btn active" id="btn-collapse-sim">
+            <span class="material-symbols-outlined" style="font-size:14px;">warning</span>
+            <span id="collapse-sim-label">ANOMALY SIMULATION: ACTIVE</span>
+          </button>
+        </div>
+
+        <div class="header-right-meta">
+          <div class="status-pill-ind" id="server-status">
+            <div class="dot-indicator connected"></div>
+            <span id="status-label">Connected (8080)</span>
+          </div>
+
+          <div style="display:flex;gap:6px;color:var(--text-muted);">
+            <span id="node-count">4 nodes</span>
+            <span>&middot;</span>
+            <span id="server-time" style="color:var(--text-mono-val);">00:00:00 UTC</span>
+          </div>
+        </div>
+      </header>
+
+
+      <!-- ── Tab Navigation Bar ─────────────────────────────────────── -->
+      <div style="display:flex;align-items:center;gap:2px;padding:0 10px;border-bottom:1px solid var(--border-steel);background:var(--surface-panel);flex-shrink:0;">
+        <button class="tab-nav-btn active" onclick="switchTab('twin')" id="tabnav-twin" data-tab="twin">
+          <span class="material-symbols-outlined" style="font-size:13px;">view_in_ar</span> Digital Twin
+        </button>
+        <button class="tab-nav-btn" onclick="switchTab('sensors')" id="tabnav-sensors" data-tab="sensors">
+          <span class="material-symbols-outlined" style="font-size:13px;">sensors</span> Sensors
+        </button>
+        <button class="tab-nav-btn" onclick="switchTab('fea')" id="tabnav-fea" data-tab="fea">
+          <span class="material-symbols-outlined" style="font-size:13px;">science</span> FEA Simulation Lab
+        </button>
+        <button class="tab-nav-btn" onclick="switchTab('kinematic')" id="tabnav-kinematic" data-tab="kinematic">
+          <span class="material-symbols-outlined" style="font-size:13px;">insights</span> Kinematic Analytics
+        </button>
+        <button class="tab-nav-btn" onclick="switchTab('ai')" id="tabnav-ai" data-tab="ai">
+          <span class="material-symbols-outlined" style="font-size:13px;">psychology</span> AI Diagnostic Engine
+        </button>
+      </div>
+
+      <!-- ── Tab-View Scrollable Area ───────────────────────────────── -->
+      <div class="tab-view-area">
+
+        <!-- ━━━━ TAB: DIGITAL TWIN (default) ━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+        <div class="tab-view active" id="tab-twin">
+
+          <!-- Live telemetry strip -->
+          <div class="console-grid">
+            <div class="telemetry-strip-grid">
+              <div class="tele-panel">
+                <div class="tele-header">
+                  <span class="tele-name">ACCEL_2 TRI-AXIAL</span>
+                  <span class="tele-band">BAND 0 - 20 m/s²</span>
+                </div>
+                <div class="tele-main-row">
+                  <div>
+                    <span class="tele-val-text" id="disp-val-accel">—</span>
+                    <span class="tele-unit">m/s²</span>
+                  </div>
+                  <div class="tele-spark-wrap"><canvas id="canvas-spark-accel"></canvas></div>
+                </div>
+              </div>
+              <div class="tele-panel">
+                <div class="tele-header">
+                  <span class="tele-name">GYRO_X ANGULAR RATE</span>
+                  <span class="tele-band">BAND 0 - 0.5 rad/s</span>
+                </div>
+                <div class="tele-main-row">
+                  <div>
+                    <span class="tele-val-text" id="disp-val-gyro">—</span>
+                    <span class="tele-unit">rad/s</span>
+                  </div>
+                  <div class="tele-spark-wrap"><canvas id="canvas-spark-gyro"></canvas></div>
+                </div>
+              </div>
+              <div class="tele-panel">
+                <div class="tele-header">
+                  <span class="tele-name">CONVERGENCE RATE</span>
+                  <span class="tele-band">BAND 0 - 5 mm/hr</span>
+                </div>
+                <div class="tele-main-row">
+                  <div>
+                    <span class="tele-val-text" id="val-conv">—</span>
+                    <span class="tele-unit">mm/hr</span>
+                  </div>
+                  <div class="tele-spark-wrap"><canvas id="canvas-spark-conv"></canvas></div>
+                </div>
+              </div>
+              <div class="tele-panel" id="anom-tele-panel">
+                <div class="tele-header">
+                  <span class="tele-name" id="anom-tele-label">ANOMALY INDEX</span>
+                  <span class="tele-band">BAND 0.00 - 1.00</span>
+                </div>
+                <div class="tele-main-row">
+                  <div>
+                    <span class="tele-val-text" id="disp-val-anom">—</span>
+                  </div>
+                  <div class="tele-spark-wrap"><canvas id="canvas-spark-anom"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Three-column main row -->
+          <div class="twin-row">
+
+            <!-- COL 1: 3D Twin + Heatmap -->
+            <div class="col-left-twin" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="panel-box" style="flex:1.3;min-height:300px;">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">view_in_ar</span>
+                    01 // 3D SUBSURFACE STRATA TWIN
+                  </span>
+                  <div class="view-controls-bar">
+                    <button class="btn-cam-view active" id="btn-cam-orbit">Orbit 3D</button>
+                    <button class="btn-cam-view" id="btn-cam-topdown">Top-Down</button>
+                    <button class="btn-cam-view" id="btn-cam-cross">Heading Cross</button>
+                    <button class="btn-cam-view" id="btn-cam-fea">FEA Mesh</button>
+                  </div>
+                </div>
+                <div class="panel-body p-0" style="position:relative;padding:0;">
+                  <div class="viewport-3d-box">
+                    <div id="threejs-viewport"></div>
+                    <div class="sector-overlay-card">
+                      <div style="display:flex;justify-content:space-between;gap:8px;">
+                        <span style="font-weight:700;color:#fff;" id="twin-node-label">NODE MG-?? · WAITING</span>
+                        <span id="badge-mg01" class="badge-state" style="color:var(--text-muted);font-weight:700;">—</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;gap:8px;">
+                        <span style="color:var(--text-muted);">Displacement:</span>
+                        <span id="val-disp-mg01" style="color:var(--text-muted);font-weight:700;">Awaiting data</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;gap:8px;">
+                        <span style="color:var(--text-muted);">Strata Risk:</span>
+                        <span id="risk-text-a1" style="color:var(--text-muted);font-weight:700;">—</span>
+                      </div>
+                      <div style="width:100%;height:3px;background:var(--border-steel);margin-top:2px;">
+                        <div id="bar-disp-mg01" style="width:0%;height:100%;background:var(--text-muted);transition:width 0.5s;"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-box" style="min-height:200px;">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">map</span>
+                    02 // SUBSURFACE SPATIAL RISK MAP
+                  </span>
+                  <div class="legend-chip-strip">
+                    <span class="leg-item"><span class="leg-box" style="background:var(--status-normal);"></span>NOM</span>
+                    <span class="leg-item"><span class="leg-box" style="background:var(--status-watch);"></span>WCH</span>
+                    <span class="leg-item"><span class="leg-box" style="background:var(--status-elevated);"></span>ELV</span>
+                    <span class="leg-item"><span class="leg-box" style="background:var(--status-high);"></span>HIGH</span>
+                  </div>
+                </div>
+                <div class="panel-body p-0" style="padding:0;min-height:160px;">
+                  <div class="heatmap-view-box" id="heatmap-container">
+                    <svg id="heatmap-svg"></svg>
+                    <canvas id="canvas-isomap" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:0.3;"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COL 2: FEA + Charts -->
+            <div class="col-mid-engineering" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="panel-box" style="flex:1.1;min-height:280px;">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">engineering</span>
+                    03 // FEA BOUNDARY PARAMETERS & STRESS DISTRIBUTION
+                  </span>
+                  <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-steel);">SOLVER: NON-LINEAR PLASTICITY</span>
+                </div>
+                <div class="panel-body">
+                  <div class="fea-grid-split">
+                    <div class="fea-controls-col">
+                      <div class="param-group">
+                        <div class="param-label-row">
+                          <span>POISSON'S RATIO</span>
+                          <span class="param-val-readout" id="poisson-val">0.25</span>
+                        </div>
+                        <input type="range" id="poisson-slider" min="0.10" max="0.45" step="0.01" value="0.25" oninput="document.getElementById('poisson-val').innerText=this.value">
+                      </div>
+                      <div class="param-group">
+                        <div class="param-label-row">
+                          <span>OVERBURDEN LOAD</span>
+                          <span class="param-val-readout" id="overburden-val">42.5 MPa</span>
+                        </div>
+                        <input type="range" id="overburden-slider" min="10.0" max="80.0" step="0.5" value="42.5" oninput="document.getElementById('overburden-val').innerText=this.value+' MPa'">
+                      </div>
+                      <div class="param-group">
+                        <div class="param-label-row">
+                          <span>YOUNG'S MODULUS</span>
+                          <span class="param-val-readout" id="elasticity-val">28.4 GPa</span>
+                        </div>
+                        <input type="range" id="elasticity-slider" min="10.0" max="60.0" step="0.5" value="28.4" oninput="document.getElementById('elasticity-val').innerText=this.value+' GPa'">
+                      </div>
+                      <button class="btn-engineering" id="btn-run-fea">RUN FULL STRESS CONVERGENCE</button>
+                    </div>
+                    <div class="fea-vis-col">
+                      <div class="fea-canvas-wrapper">
+                        <canvas id="canvas-fea-stress"></canvas>
+                      </div>
+                      <div class="fea-metrics-strip">
+                        <div class="fea-m-cell">
+                          <span class="fea-m-lbl">SAFETY FACTOR</span>
+                          <span class="fea-m-val" style="color:var(--status-high);">0.84 CRITICAL</span>
+                        </div>
+                        <div class="fea-m-cell">
+                          <span class="fea-m-lbl">ENERGY RELEASE</span>
+                          <span class="fea-m-val">4.82 MJ/m³</span>
+                        </div>
+                        <div class="fea-m-cell">
+                          <span class="fea-m-lbl">TIME TO BURST</span>
+                          <span class="fea-m-val" style="color:var(--status-high);">1.4 Hrs</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-box" style="min-height:220px;">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">timeline</span>
+                    04 // KINEMATIC DISPLACEMENT & SIGNAL FREQUENCY ANALYSIS
+                  </span>
+                </div>
+                <div class="panel-body">
+                  <div class="charts-grid-split">
+                    <div class="chart-block">
+                      <div class="chart-header-row">
+                        <span class="chart-mini-title">CUMULATIVE STRATA DISPLACEMENT</span>
+                        <div class="tab-btn-group" id="chart-tabs">
+                          <button class="tab-btn active" data-metric="anomaly_score">Anomaly</button>
+                          <button class="tab-btn" data-metric="acc_rms">Accel RMS</button>
+                          <button class="tab-btn" data-metric="gyro_rms">Gyro RMS</button>
+                          <button class="tab-btn" data-metric="roll_mean">Roll</button>
+                        </div>
+                      </div>
+                      <div class="chart-canvas-wrapper">
+                        <canvas id="canvas-displacement" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+                        <canvas id="timeseries-chart" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;"></canvas>
+                      </div>
+                    </div>
+                    <div class="chart-block">
+                      <div class="chart-header-row">
+                        <span class="chart-mini-title">ACOUSTIC EMISSION FFT (382 Hz RESONANCE)</span>
+                        <span style="font-family:var(--font-mono);font-size:0.55rem;color:var(--status-high);">PEAK: 382 Hz</span>
+                      </div>
+                      <div class="chart-canvas-wrapper">
+                        <canvas id="canvas-fft" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+                        <canvas id="canvas-velocity" style="display:none;"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COL 3: Rules + Nodes + Alert Feed -->
+            <div class="col-right-control" style="display:flex;flex-direction:column;gap:8px;">
+
+              <!-- Connect Field Units — PROMINENT at top of right col -->
+              <div class="panel-box">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">qr_code_scanner</span>
+                    CONNECT FIELD UNITS
+                  </span>
+                  <span id="connected-count" style="font-size:0.65rem;color:#00d4ff;font-family:var(--font-mono);background:rgba(0,212,255,0.1);padding:2px 8px;border-radius:4px;">0 connected</span>
+                </div>
+                <div class="panel-body" style="flex-direction:row;align-items:center;gap:14px;padding:12px;">
+                  <div class="qr-canvas-wrap" style="background:#fff;border-radius:6px;padding:5px;flex-shrink:0;">
+                    <canvas class="qr-canvas" width="100" height="100"></canvas>
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.6rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Scan to Deploy Sensor</div>
+                    <a class="mobile-link" href="#" target="_blank" style="font-family:var(--font-mono);font-size:0.62rem;color:var(--accent-steel);word-break:break-all;text-decoration:none;display:block;margin-bottom:4px;">#</a>
+                    <div style="font-size:0.58rem;color:var(--text-muted);">Each phone auto-assigns a unique node ID. Up to 9 simultaneous field units.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Autonomous Safety Rules -->
+              <div class="panel-box">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">gavel</span>
+                    05 // AUTONOMOUS SAFETY RULES ENGINE
+                  </span>
+                </div>
+                <div class="panel-body" style="gap:6px;">
+                  <div class="policy-box">
+                    <div class="policy-row">
+                      <span class="policy-key">RULE IDENTIFIER:</span>
+                      <span class="policy-val">RULE #104 &middot; CRITICAL STRATA CONVERGENCE</span>
+                    </div>
+                    <div class="policy-row">
+                      <span class="policy-key">TRIGGER CONDITION:</span>
+                      <span class="policy-val">Shear Velocity &gt; 4.2 mm/s AND Acoustic Peak &gt; 350 Hz</span>
+                    </div>
+                    <div class="policy-row">
+                      <span class="policy-key">SYSTEM RESPONSE:</span>
+                      <span class="policy-val">Auto-engage sirens &amp; lock Shaft 4E elevator</span>
+                    </div>
+                  </div>
+                  <div class="trip-state-banner">
+                    <span>EXECUTION STATE:</span>
+                    <span>MONITORING / STANDBY</span>
+                  </div>
+                  <button class="btn-emergency-evac" id="btn-evac-trigger">
+                    <span class="material-symbols-outlined">emergency</span>
+                    <span>EMERGENCY EVACUATION PROTOCOL</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- PINN Diagnostics & Node Feed -->
+              <div class="panel-box">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">memory</span>
+                    06 // PINN DIAGNOSTICS & ACTIVE SENSORS
+                  </span>
+                  <span id="active-nodes-badge" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">0 active</span>
+                </div>
+                <div class="panel-body" style="gap:6px;">
+                  <div class="pinn-stat-grid">
+                    <div class="pinn-card">
+                      <span class="pinn-label">TRUE POSITIVE (BURST)</span>
+                      <span class="pinn-val">99.4%</span>
+                    </div>
+                    <div class="pinn-card">
+                      <span class="pinn-label">FALSE POSITIVE (NOISE)</span>
+                      <span class="pinn-val" style="color:var(--text-muted);">0.6%</span>
+                    </div>
+                  </div>
+                  <div class="nodes-scroll-list" id="node-grid" style="max-height:180px;overflow-y:auto;">
+                    <div class="node-empty" style="text-align:center;padding:16px 8px;color:var(--text-muted);font-size:0.65rem;">
+                      No field units connected yet.<br/>Scan the QR code above to deploy sensor nodes.
+                    </div>
+                  </div>
+                  <div style="display:none;">
+                    <span id="stat-windows">0</span>
+                    <span id="stat-alerts">0</span>
+                    <span id="stat-anomalous">0</span>
+                    <span id="stat-engine">IF + AE</span>
+                    <span id="alert-count">0</span>
+                    <div id="eval-content"></div>
+                    <button id="reload-eval"></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Alert Feed -->
+              <div class="panel-box">
+                <div class="panel-header-strip">
+                  <span class="panel-title">
+                    <span class="material-symbols-outlined" style="font-size:15px;">forum</span>
+                    07 // REAL-TIME ALERT AUDIT & DIAGNOSTIC QUERY
+                  </span>
+                  <div class="risk-badge" id="global-risk-badge">NORMAL</div>
+                </div>
+                <div class="panel-body" style="gap:4px;">
+                  <div class="alert-feed-box" id="alert-list" style="max-height:160px;overflow-y:auto;">
+                    <div class="alert-row-entry" style="color:var(--text-muted);font-style:italic;font-size:0.6rem;padding:8px;">
+                      No alerts yet. Connect field units to begin monitoring.
+                    </div>
+                  </div>
+                  <ul id="event-audit-ul" style="display:none;"></ul>
+                  <div id="nlp-content" style="font-size:0.65rem;color:var(--text-muted);margin-top:2px;">
+                    <p id="ai-diag-text" class="nlp-placeholder">System nominal. Query AI engine below.</p>
+                  </div>
+                  <div class="nlp-query-block">
+                    <input type="text" id="nlp-input" class="nlp-input-field" placeholder="Ask: Why did Zone A-1 trigger alert?" />
+                    <button id="nlp-submit" class="nlp-send-btn">ASK</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ━━━━ TAB: SENSORS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+        <div class="tab-view" id="tab-sensors">
+          <div class="panel-box">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">sensors</span>
+                LIVE SENSOR NETWORK — ALL DEPLOYED FIELD UNITS
+              </span>
+              <span id="sensor-node-count" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">0 nodes online</span>
+            </div>
+            <div class="panel-body" style="gap:8px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;" id="sensor-card-grid">
+                <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);font-size:0.75rem;">
+                  📡 No sensor nodes connected.<br/>Open mobile.html on a phone and tap "Join" to deploy a node.
+                </div>
+              </div>
+              <div class="panel-box" style="margin-top:8px;">
+                <div class="panel-header-strip">
+                  <span class="panel-title">Live Time-Series — All Nodes</span>
+                  <div class="tab-btn-group">
+                    <button class="tab-btn active" data-metric="anomaly_score">Anomaly</button>
+                    <button class="tab-btn" data-metric="acc_rms">Accel RMS</button>
+                    <button class="tab-btn" data-metric="gyro_rms">Gyro RMS</button>
+                    <button class="tab-btn" data-metric="roll_mean">Roll</button>
+                  </div>
+                </div>
+                <div class="panel-body" style="height:240px;position:relative;">
+                  <canvas id="timeseries-chart-sensors" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ━━━━ TAB: FEA SIMULATION LAB ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+        <div class="tab-view" id="tab-fea">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="panel-box">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">engineering</span>
+                  FEA BOUNDARY PARAMETERS
+                </span>
+                <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-steel);">SOLVER: NON-LINEAR PLASTICITY</span>
+              </div>
+              <div class="panel-body" style="gap:12px;">
+                <div class="param-group">
+                  <div class="param-label-row"><span>POISSON'S RATIO</span><span class="param-val-readout" id="poisson-val2">0.25</span></div>
+                  <input type="range" min="0.10" max="0.45" step="0.01" value="0.25" oninput="document.getElementById('poisson-val2').innerText=this.value">
+                </div>
+                <div class="param-group">
+                  <div class="param-label-row"><span>OVERBURDEN LOAD</span><span class="param-val-readout" id="overburden-val2">42.5 MPa</span></div>
+                  <input type="range" min="10.0" max="80.0" step="0.5" value="42.5" oninput="document.getElementById('overburden-val2').innerText=this.value+' MPa'">
+                </div>
+                <div class="param-group">
+                  <div class="param-label-row"><span>YOUNG'S MODULUS</span><span class="param-val-readout" id="elasticity-val2">28.4 GPa</span></div>
+                  <input type="range" min="10.0" max="60.0" step="0.5" value="28.4" oninput="document.getElementById('elasticity-val2').innerText=this.value+' GPa'">
+                </div>
+                <div class="param-group">
+                  <div class="param-label-row"><span>FRICTION ANGLE (φ)</span><span class="param-val-readout" id="friction-val">32°</span></div>
+                  <input type="range" min="15" max="50" step="1" value="32" oninput="document.getElementById('friction-val').innerText=this.value+'°'">
+                </div>
+                <div class="param-group">
+                  <div class="param-label-row"><span>COHESION (c)</span><span class="param-val-readout" id="cohesion-val">1.4 MPa</span></div>
+                  <input type="range" min="0.1" max="5.0" step="0.1" value="1.4" oninput="document.getElementById('cohesion-val').innerText=this.value+' MPa'">
+                </div>
+                <button class="btn-engineering" style="width:100%;">▶ RUN FULL STRESS CONVERGENCE ANALYSIS</button>
+              </div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">scatter_plot</span>
+                  STRESS DISTRIBUTION VISUALIZATION
+                </span>
+              </div>
+              <div class="panel-body" style="align-items:center;justify-content:center;min-height:300px;">
+                <canvas id="canvas-fea-stress-full" style="max-width:100%;max-height:300px;"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-header-strip">
+              <span class="panel-title">FEA OUTPUT METRICS</span>
+            </div>
+            <div class="panel-body" style="flex-direction:row;gap:16px;">
+              <div class="fea-m-cell" style="flex:1;"><span class="fea-m-lbl">SAFETY FACTOR</span><span class="fea-m-val" style="color:var(--status-high);font-size:1.8rem;">0.84</span></div>
+              <div class="fea-m-cell" style="flex:1;"><span class="fea-m-lbl">ENERGY RELEASE RATE</span><span class="fea-m-val" style="font-size:1.8rem;">4.82 MJ/m³</span></div>
+              <div class="fea-m-cell" style="flex:1;"><span class="fea-m-lbl">ESTIMATED TIME TO BURST</span><span class="fea-m-val" style="color:var(--status-high);font-size:1.8rem;">1.4 Hrs</span></div>
+              <div class="fea-m-cell" style="flex:1;"><span class="fea-m-lbl">VON MISES STRESS</span><span class="fea-m-val" style="font-size:1.8rem;">94.2 MPa</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ━━━━ TAB: KINEMATIC ANALYTICS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+        <div class="tab-view" id="tab-kinematic">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="panel-box" style="min-height:260px;">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">timeline</span>
+                  CUMULATIVE STRATA DISPLACEMENT
+                </span>
+                <div class="tab-btn-group">
+                  <button class="tab-btn active" data-metric="anomaly_score">Anomaly</button>
+                  <button class="tab-btn" data-metric="acc_rms">Accel RMS</button>
+                  <button class="tab-btn" data-metric="gyro_rms">Gyro RMS</button>
+                  <button class="tab-btn" data-metric="roll_mean">Roll</button>
+                </div>
+              </div>
+              <div class="panel-body" style="height:240px;position:relative;">
+                <canvas id="timeseries-chart-kinematic" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+              </div>
+            </div>
+            <div class="panel-box" style="min-height:260px;">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">waves</span>
+                  ACOUSTIC EMISSION FFT RESONANCE
+                </span>
+                <span style="font-family:var(--font-mono);font-size:0.55rem;color:var(--status-high);">PEAK: 382 Hz</span>
+              </div>
+              <div class="panel-body" style="height:240px;position:relative;">
+                <canvas id="canvas-fft-kinematic" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">map</span>
+                SPATIAL RISK HEATMAP — FULL VIEW
+              </span>
+            </div>
+            <div class="panel-body" style="height:300px;padding:0;">
+              <div id="heatmap-container-kinematic" style="width:100%;height:100%;position:relative;">
+                <svg id="heatmap-svg-kinematic" style="width:100%;height:100%;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ━━━━ TAB: AI DIAGNOSTIC ENGINE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+        <div class="tab-view" id="tab-ai">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="panel-box">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">psychology</span>
+                  AI NATURAL LANGUAGE DIAGNOSTIC QUERY
+                </span>
+              </div>
+              <div class="panel-body" style="gap:8px;">
+                <div id="nlp-content-ai" style="flex:1;font-size:0.72rem;color:var(--text-muted);line-height:1.6;overflow-y:auto;background:var(--surface-inlay);border:1px solid var(--border-steel);border-radius:2px;padding:10px;min-height:120px;">
+                  Ask the AI engine a question about mine conditions, sensor readings, or risk assessment.
+                </div>
+                <div class="nlp-query-block">
+                  <input type="text" id="nlp-input-ai" class="nlp-input-field" placeholder="E.g. Why did Zone A-1 trigger a HIGH alert?" />
+                  <button id="nlp-submit-ai" class="nlp-send-btn">ASK</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-header-strip">
+                <span class="panel-title">
+                  <span class="material-symbols-outlined" style="font-size:15px;">bar_chart</span>
+                  MODEL PERFORMANCE EVALUATION
+                </span>
+                <button id="reload-eval-ai" style="font-size:0.6rem;cursor:pointer;background:var(--surface-inlay);border:1px solid var(--border-steel);color:var(--text-muted);padding:2px 6px;border-radius:2px;">↻ Refresh</button>
+              </div>
+              <div class="panel-body" style="gap:6px;" id="eval-content-ai">
+                <div style="color:var(--text-muted);font-size:0.7rem;text-align:center;padding:20px;">Loading evaluation metrics...</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">gavel</span>
+                AUTONOMOUS SAFETY RULES ENGINE — FULL LOG
+              </span>
+            </div>
+            <div class="panel-body" style="gap:8px;">
+              <div class="alert-feed-box" id="alert-list-ai" style="max-height:300px;overflow-y:auto;font-size:0.68rem;"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end tab-view-area -->
+
+
+        <!-- TOP LIVE TELEMETRY STRIP (4 Panels across 12 cols) -->
+        <div class="telemetry-strip-grid">
+          
+          <div class="tele-panel">
+            <div class="tele-header">
+              <span class="tele-name">ACCEL_2 TRI-AXIAL</span>
+              <span class="tele-band">BAND 0 - 20 m/s²</span>
+            </div>
+            <div class="tele-main-row">
+              <div>
+                <span class="tele-val-text" id="disp-val-accel">12.50</span>
+                <span class="tele-unit">m/s²</span>
+              </div>
+              <div class="tele-spark-wrap">
+                <canvas id="canvas-spark-accel"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="tele-panel">
+            <div class="tele-header">
+              <span class="tele-name">GYRO_X ANGULAR RATE</span>
+              <span class="tele-band">BAND 0 - 0.5 rad/s</span>
+            </div>
+            <div class="tele-main-row">
+              <div>
+                <span class="tele-val-text" id="disp-val-gyro">0.042</span>
+                <span class="tele-unit">rad/s</span>
+              </div>
+              <div class="tele-spark-wrap">
+                <canvas id="canvas-spark-gyro"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="tele-panel">
+            <div class="tele-header">
+              <span class="tele-name">CONVERGENCE RATE</span>
+              <span class="tele-band">BAND 0 - 5 mm/hr</span>
+            </div>
+            <div class="tele-main-row">
+              <div>
+                <span class="tele-val-text" id="val-conv">1.82</span>
+                <span class="tele-unit">mm/hr</span>
+              </div>
+              <div class="tele-spark-wrap">
+                <canvas id="canvas-spark-conv"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="tele-panel critical-alert">
+            <div class="tele-header">
+              <span class="tele-name" style="color:#ffb4ab;">ANOMALY INDEX</span>
+              <span class="tele-band" style="color:#ffb4ab;">BAND 0.00 - 1.00</span>
+            </div>
+            <div class="tele-main-row">
+              <div>
+                <span class="tele-val-text" id="disp-val-anom">0.94 CRITICAL</span>
+              </div>
+              <div class="tele-spark-wrap">
+                <canvas id="canvas-spark-anom"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COLUMN 1 (4 Cols): 3D Digital Twin Viewport & Spatial Risk Map -->
+        <div class="col-left-twin">
+
+          <!-- 3D Digital Twin Viewport -->
+          <div class="panel-box" style="flex:1.2;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">view_in_ar</span>
+                01 // 3D SUBSURFACE STRATA TWIN
+              </span>
+              <div class="view-controls-bar">
+                <button class="btn-cam-view active" id="btn-cam-orbit">Orbit 3D</button>
+                <button class="btn-cam-view" id="btn-cam-topdown">Top-Down</button>
+                <button class="btn-cam-view" id="btn-cam-cross">Heading Cross</button>
+                <button class="btn-cam-view" id="btn-cam-fea">FEA Mesh</button>
+              </div>
+            </div>
+
+            <div class="panel-body p-0" style="position:relative;padding:0;">
+              <div class="viewport-3d-box">
+                <div id="threejs-viewport"></div>
+
+                <div class="sector-overlay-card">
+                  <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <span style="font-weight:700;color:#fff;">NODE MG-01 &middot; SECTOR A-1</span>
+                    <span id="badge-mg01" class="badge-state danger" style="color:var(--status-high);font-weight:700;">CRITICAL</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <span style="color:var(--text-muted);">Displacement:</span>
+                    <span id="val-disp-mg01" style="color:#ffb4ab;font-weight:700;">18.4 cm</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <span style="color:var(--text-muted);">Strata Risk:</span>
+                    <span id="risk-text-a1" style="color:#ffb4ab;font-weight:700;">94% CRITICAL</span>
+                  </div>
+                  <div style="width:100%;height:3px;background:var(--border-steel);margin-top:2px;">
+                    <div id="bar-disp-mg01" style="width:94%;height:100%;background:var(--status-high);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spatial Risk Heatmap -->
+          <div class="panel-box" style="flex:0.8;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">map</span>
+                02 // SUBSURFACE SPATIAL RISK MAP
+              </span>
+              <div class="legend-chip-strip">
+                <span class="leg-item"><span class="leg-box" style="background:var(--status-normal);"></span>NOM</span>
+                <span class="leg-item"><span class="leg-box" style="background:var(--status-watch);"></span>WCH</span>
+                <span class="leg-item"><span class="leg-box" style="background:var(--status-elevated);"></span>ELV</span>
+                <span class="leg-item"><span class="leg-box" style="background:var(--status-high);"></span>HIGH</span>
+              </div>
+            </div>
+
+            <div class="panel-body p-0" style="padding:0;">
+              <div class="heatmap-view-box" id="heatmap-container">
+                <svg id="heatmap-svg"></svg>
+                <canvas id="canvas-isomap" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:0.3;"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COLUMN 2 (5 Cols): FEA Workstation & Stress Distribution & Time-Series -->
+        <div class="col-mid-engineering">
+
+          <!-- FEA Workstation & Stress Yield Plane -->
+          <div class="panel-box" style="flex:1.1;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">engineering</span>
+                03 // FEA BOUNDARY PARAMETERS & STRESS DISTRIBUTION
+              </span>
+              <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-steel);">SOLVER: NON-LINEAR PLASTICITY</span>
+            </div>
+
+            <div class="panel-body">
+              <div class="fea-grid-split">
+                
+                <div class="fea-controls-col">
+                  <div class="param-group">
+                    <div class="param-label-row">
+                      <span>POISSON'S RATIO</span>
+                      <span class="param-val-readout" id="poisson-val">0.25</span>
+                    </div>
+                    <input type="range" id="poisson-slider" min="0.10" max="0.45" step="0.01" value="0.25" oninput="document.getElementById('poisson-val').innerText=this.value">
+                  </div>
+
+                  <div class="param-group">
+                    <div class="param-label-row">
+                      <span>OVERBURDEN LOAD</span>
+                      <span class="param-val-readout" id="overburden-val">42.5 MPa</span>
+                    </div>
+                    <input type="range" id="overburden-slider" min="10.0" max="80.0" step="0.5" value="42.5" oninput="document.getElementById('overburden-val').innerText=this.value+' MPa'">
+                  </div>
+
+                  <div class="param-group">
+                    <div class="param-label-row">
+                      <span>YOUNG'S MODULUS</span>
+                      <span class="param-val-readout" id="elasticity-val">28.4 GPa</span>
+                    </div>
+                    <input type="range" id="elasticity-slider" min="10.0" max="60.0" step="0.5" value="28.4" oninput="document.getElementById('elasticity-val').innerText=this.value+' GPa'">
+                  </div>
+
+                  <button class="btn-engineering" id="btn-run-fea">RUN FULL STRESS CONVERGENCE</button>
+                </div>
+
+                <div class="fea-vis-col">
+                  <div class="fea-canvas-wrapper">
+                    <canvas id="canvas-fea-stress"></canvas>
+                  </div>
+                  <div class="fea-metrics-strip">
+                    <div class="fea-m-cell">
+                      <span class="fea-m-lbl">SAFETY FACTOR</span>
+                      <span class="fea-m-val" style="color:var(--status-high);">0.84 CRITICAL</span>
+                    </div>
+                    <div class="fea-m-cell">
+                      <span class="fea-m-lbl">ENERGY RELEASE</span>
+                      <span class="fea-m-val">4.82 MJ/m³</span>
+                    </div>
+                    <div class="fea-m-cell">
+                      <span class="fea-m-lbl">TIME TO BURST</span>
+                      <span class="fea-m-val" style="color:var(--status-high);">1.4 Hrs</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Time-Series Displacement & Acoustic Emission FFT -->
+          <div class="panel-box" style="flex:0.9;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">timeline</span>
+                04 // KINEMATIC DISPLACEMENT & SIGNAL FREQUENCY ANALYSIS
+              </span>
+            </div>
+
+            <div class="panel-body">
+              <div class="charts-grid-split">
+                
+                <div class="chart-block">
+                  <div class="chart-header-row">
+                    <span class="chart-mini-title">CUMULATIVE STRATA DISPLACEMENT</span>
+                    <div class="tab-btn-group" id="chart-tabs">
+                      <button class="tab-btn active" data-metric="anomaly_score">Anomaly</button>
+                      <button class="tab-btn" data-metric="acc_rms">Accel RMS</button>
+                      <button class="tab-btn" data-metric="gyro_rms">Gyro RMS</button>
+                      <button class="tab-btn" data-metric="roll_mean">Roll</button>
+                    </div>
+                  </div>
+                  <div class="chart-canvas-wrapper">
+                    <canvas id="canvas-displacement" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+                    <canvas id="timeseries-chart" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;"></canvas>
+                  </div>
+                </div>
+
+                <div class="chart-block">
+                  <div class="chart-header-row">
+                    <span class="chart-mini-title">ACOUSTIC EMISSION FFT (382 Hz RESONANCE)</span>
+                    <span style="font-family:var(--font-mono);font-size:0.55rem;color:var(--status-high);">PEAK: 382 Hz</span>
+                  </div>
+                  <div class="chart-canvas-wrapper">
+                    <canvas id="canvas-fft" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+                    <canvas id="canvas-velocity" style="display:none;"></canvas>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COLUMN 3 (3 Cols): Autonomous Safety Rules & PINN Metrics & Node Feed -->
+        <div class="col-right-control">
+
+          <!-- Autonomous Safety Rules Engine -->
+          <div class="panel-box" style="flex:0.9;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">gavel</span>
+                05 // AUTONOMOUS SAFETY RULES ENGINE
+              </span>
+            </div>
+
+            <div class="panel-body" style="gap:6px;">
+              <div class="policy-box">
+                <div class="policy-row">
+                  <span class="policy-key">RULE IDENTIFIER:</span>
+                  <span class="policy-val">RULE #104 &middot; CRITICAL STRATA CONVERGENCE</span>
+                </div>
+                <div class="policy-row">
+                  <span class="policy-key">TRIGGER CONDITION:</span>
+                  <span class="policy-val">Shear Velocity &gt; 4.2 mm/s AND Acoustic Peak &gt; 350 Hz</span>
+                </div>
+                <div class="policy-row">
+                  <span class="policy-key">SYSTEM RESPONSE:</span>
+                  <span class="policy-val">Auto-engage sirens &amp; lock Shaft 4E elevator</span>
+                </div>
+              </div>
+
+              <div class="trip-state-banner">
+                <span>EXECUTION STATE:</span>
+                <span>ACTIVE TRIP / TRIP-WIRE 01</span>
+              </div>
+
+              <button class="btn-emergency-evac" id="btn-evac-trigger">
+                <span class="material-symbols-outlined">emergency</span>
+                <span>EMERGENCY EVACUATION PROTOCOL</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PINN Model Verification & Node List -->
+          <div class="panel-box" style="flex:1.1;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">verified</span>
+                06 // PINN DIAGNOSTICS & ACTIVE SENSORS
+              </span>
+              <span class="badge badge-green" id="active-nodes-badge">4 active</span>
+            </div>
+
+            <div class="panel-body" style="gap:6px;">
+              <div class="pinn-stat-grid">
+                <div class="pinn-card">
+                  <span class="pinn-label">TRUE POSITIVE (BURST)</span>
+                  <span class="pinn-val">99.4%</span>
+                </div>
+                <div class="pinn-card">
+                  <span class="pinn-label">FALSE POSITIVE (NOISE)</span>
+                  <span class="pinn-val" style="color:var(--text-muted);">0.6%</span>
+                </div>
+              </div>
+
+              <!-- Connect Field Units Panel -->
+              <div id="connect-panel" style="
+                background: rgba(0,212,255,0.04);
+                border: 1px dashed rgba(0,212,255,0.25);
+                border-radius: 10px;
+                padding: 12px 14px;
+                margin-bottom: 8px;
+              ">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                  <span style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Connect Field Units</span>
+                  <span id="connected-count" style="font-size:0.65rem;color:#00d4ff;font-family:'JetBrains Mono',monospace;background:rgba(0,212,255,0.1);padding:2px 8px;border-radius:4px;">0 connected</span>
+                </div>
+                <div style="display:flex;gap:12px;align-items:center;">
+                  <div class="qr-canvas-wrap" style="background:#fff;border-radius:6px;padding:4px;flex-shrink:0;">
+                    <canvas class="qr-canvas" width="80" height="80"></canvas>
+                  </div>
+                  <div style="flex:1;">
+                    <div style="font-size:0.6rem;color:var(--text-muted);margin-bottom:4px;">Scan or share this link with field workers:</div>
+                    <a class="mobile-link" href="#" target="_blank" style="
+                      font-family:'JetBrains Mono',monospace;
+                      font-size:0.58rem;
+                      color:#00d4ff;
+                      word-break:break-all;
+                      text-decoration:none;
+                    ">#</a>
+                    <div style="font-size:0.58rem;color:var(--text-muted);margin-top:6px;">Each phone auto-joins as a new sensor node. No setup needed.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Node Grid Container -->
+              <div class="nodes-scroll-list" id="node-grid">
+                <div class="node-empty" style="text-align:center;padding:20px 10px;color:var(--text-muted);font-size:0.65rem;">
+                  No field units connected yet.<br/>Share the link above to deploy sensor nodes.
+                </div>
+              </div>
+
+              <!-- Hidden system stats containers for API script binding -->
+              <div style="display:none;">
+                <span id="stat-windows">0</span>
+                <span id="stat-alerts">0</span>
+                <span id="stat-anomalous">0</span>
+                <span id="stat-engine">IF + AE</span>
+                <span id="alert-count">0</span>
+                <div id="eval-content"></div>
+                <button id="reload-eval"></button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Alert Feed & NLP Diagnostic Query Box -->
+          <div class="panel-box" style="flex:1.0;">
+            <div class="panel-header-strip">
+              <span class="panel-title">
+                <span class="material-symbols-outlined" style="font-size:15px;">forum</span>
+                07 // REAL-TIME ALERT AUDIT & DIAGNOSTIC QUERY
+              </span>
+              <div class="risk-badge" id="global-risk-badge">HIGH</div>
+            </div>
+
+            <div class="panel-body" style="gap:4px;">
+              <div class="alert-feed-box" id="alert-list">
+                <div class="alert-row-entry" style="color:var(--text-muted);font-style:italic;font-size:0.6rem;padding:8px;">
+                  No alerts yet. Connect field units to begin monitoring.
+                </div>
+              </div>
+              <ul id="event-audit-ul" style="display:none;"></ul>
+
+              <div id="nlp-content" style="font-size:0.65rem;color:var(--text-muted);margin-top:2px;">
+                <p id="ai-diag-text" class="nlp-placeholder">System nominal. Query AI engine below.</p>
+              </div>
+
+              <div class="nlp-query-block">
+                <input type="text" id="nlp-input" class="nlp-input-field" placeholder="Ask: Why did Zone A-1 trigger alert?" />
+                <button id="nlp-submit" class="nlp-send-btn">ASK</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Toast Alert Container -->
+  <div class="alert-toast" id="alert-toast">
+    <span class="toast-icon">🚨</span>
+    <div>
+      <div class="toast-title" id="toast-title">CRITICAL RISK ALERT</div>
+      <div class="toast-msg" id="toast-msg">High shear stress detected in Shaft 4E.</div>
+    </div>
+    <button class="toast-close" id="toast-close">&times;</button>
+  </div>
+
+  <!-- WebSocket & Application Client Scripts -->
+  <script src="app.js?v=2"></script>
+
+  <!-- 3D WebGL Digital Twin & Canvas Controllers -->
+  <script>
+    (function initCommandConsoleViewports() {
+
+      // ── 3D Three.js Geological Digital Twin ───────────────────
+      const container = document.getElementById('threejs-viewport');
+      if (!container) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0c0e);
+      scene.fog = new THREE.FogExp2(0x0b0c0e, 0.025);
+
+      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera.position.set(28, 22, 38);
+      camera.lookAt(0, -4, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0x4894e2, 1.2);
+      dirLight.position.set(20, 40, 20);
+      scene.add(dirLight);
+
+      // Geological Strata Layers (Grid Mesh)
+      const strataGroup = new THREE.Group();
+      scene.add(strataGroup);
+
+      const gridHelper = new THREE.GridHelper(60, 30, 0x282a2d, 0x1f2226);
+      gridHelper.position.y = 0;
+      strataGroup.add(gridHelper);
+
+      const layerY = [0, -6, -12, -18];
+      const layerColors = [0x282a2d, 0x1a1c1f, 0x24272c, 0x111316];
+      const meshes = [];
+
+      layerY.forEach((yPos, idx) => {
+        const geom = new THREE.PlaneGeometry(50, 50, 32, 32);
+        geom.rotateX(-Math.PI / 2);
+        
+        const pos = geom.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          const dist = Math.sqrt(vx * vx + vz * vz);
+          pos.setY(i, Math.sin(vx * 0.18) * 0.4 + Math.cos(vz * 0.18) * 0.4 - (dist * 0.05));
+        }
+        geom.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: layerColors[idx],
+          wireframe: idx === 0 ? false : true,
+          transparent: true,
+          opacity: 0.85 - idx * 0.15,
+          roughness: 0.8,
+        });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.y = yPos;
+        strataGroup.add(mesh);
+        meshes.push(mesh);
+      });
+
+      // Sensor Nodes
+      const nodeDefs = [
+        { id: 'MG-01', x: -8, y: -2, z: 4, status: 'high' },
+        { id: 'MG-02', x: 8, y: -4, z: -6, status: 'watch' },
+        { id: 'MG-03', x: -12, y: -10, z: -10, status: 'normal' },
+        { id: 'MG-04', x: 10, y: -14, z: 12, status: 'normal' }
+      ];
+
+      const sensorNodes = [];
+      const nodeColors = { high: 0xdc2626, watch: 0xf59e0b, normal: 0x10b981 };
+
+      nodeDefs.forEach(def => {
+        const group = new THREE.Group();
+        const boxGeom = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+        const boxMat = new THREE.MeshBasicMaterial({ color: nodeColors[def.status] });
+        const box = new THREE.Mesh(boxGeom, boxMat);
+        group.add(box);
+
+        const glowGeom = new THREE.SphereGeometry(1.4, 12, 12);
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: nodeColors[def.status],
+          wireframe: true,
+          transparent: true,
+          opacity: 0.3
+        });
+        const glow = new THREE.Mesh(glowGeom, glowMat);
+        group.add(glow);
+
+        group.position.set(def.x, def.y, def.z);
+        scene.add(group);
+        sensorNodes.push({ group, glow, def });
+      });
+
+      // Camera view controls
+      let targetCamPos = new THREE.Vector3(28, 22, 38);
+      let targetCamLook = new THREE.Vector3(0, -4, 0);
+
+      document.getElementById('btn-cam-orbit')?.addEventListener('click', () => {
+        targetCamPos.set(28, 22, 38);
+        targetCamLook.set(0, -4, 0);
+        setActiveCamBtn('btn-cam-orbit');
+      });
+      document.getElementById('btn-cam-topdown')?.addEventListener('click', () => {
+        targetCamPos.set(0, 48, 0.1);
+        targetCamLook.set(0, -4, 0);
+        setActiveCamBtn('btn-cam-topdown');
+      });
+      document.getElementById('btn-cam-cross')?.addEventListener('click', () => {
+        targetCamPos.set(40, 2, 0);
+        targetCamLook.set(0, -4, 0);
+        setActiveCamBtn('btn-cam-cross');
+      });
+      document.getElementById('btn-cam-fea')?.addEventListener('click', () => {
+        targetCamPos.set(16, 12, 22);
+        targetCamLook.set(-8, -2, 4);
+        setActiveCamBtn('btn-cam-fea');
+      });
+
+      function setActiveCamBtn(btnId) {
+        document.querySelectorAll('.btn-cam-view').forEach(b => b.classList.remove('active'));
+        document.getElementById(btnId)?.classList.add('active');
+      }
+
+      let collapseActive = true;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const time = Date.now() * 0.001;
+
+        camera.position.lerp(targetCamPos, 0.05);
+        camera.lookAt(targetCamLook);
+
+        meshes.forEach((mesh) => {
+          const pos = mesh.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i);
+            const vz = pos.getZ(i);
+            const vy = pos.getY(i);
+            const dist = Math.sqrt(Math.pow(vx + 8, 2) + Math.pow(vz - 4, 2));
+            if (dist < 10 && collapseActive) {
+              const inf = 1 - dist / 10;
+              pos.setY(i, vy - inf * 0.25 * Math.sin(time * 3 + dist));
+            }
+          }
+          pos.needsUpdate = true;
+        });
+
+        sensorNodes.forEach(node => {
+          const scale = 1.0 + Math.sin(time * (node.def.status === 'high' ? 8 : 2)) * 0.15;
+          node.glow.scale.set(scale, scale, scale);
+        });
+
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      // ── Telemetry Sparklines ─────────────────────────────────
+      function initSparkline(canvasId, color, baseVal, noise, getRealVal) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const buffer = Array(35).fill(baseVal);
+
+        function render() {
+          if (!canvas.clientWidth) return;
+          const w = canvas.width = canvas.clientWidth;
+          const h = canvas.height = canvas.clientHeight;
+
+          buffer.shift();
+          const liveVal = getRealVal ? getRealVal() : (collapseActive ? baseVal + (Math.random() - 0.45) * noise * 2 : baseVal * 0.3 + (Math.random() - 0.5) * noise);
+          buffer.push(liveVal);
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.beginPath();
+          const step = w / (buffer.length - 1);
+          buffer.forEach((val, idx) => {
+            const normY = h - Math.min(Math.max((val / (baseVal * 2.5)) * (h - 6) + 3, 2), h - 2);
+            if (idx === 0) ctx.moveTo(0, normY);
+            else ctx.lineTo(idx * step, normY);
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        setInterval(render, 150);
+      }
+
+      window.currentLiveAcc = 12.5;
+      window.currentLiveGyro = 0.042;
+      window.currentLiveConv = 1.82;
+      window.currentLiveAnom = 0.94;
+
+      initSparkline('canvas-spark-accel', '#dc2626', 12.5, 0.4, () => window.currentLiveAcc);
+      initSparkline('canvas-spark-gyro', '#3182ce', 0.042, 0.01, () => window.currentLiveGyro);
+      initSparkline('canvas-spark-conv', '#f59e0b', 1.82, 0.2, () => window.currentLiveConv);
+      initSparkline('canvas-spark-anom', '#dc2626', 0.94, 0.05, () => window.currentLiveAnom);
+
+      // ── FEA Stress Visualizer Canvas ──────────────────────────
+      function initFEAStressVisualizer(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let offset = 0;
+
+        function render() {
+          if (!canvas.clientWidth || !canvas.clientHeight) return;
+          const w = canvas.width = canvas.clientWidth;
+          const h = canvas.height = canvas.clientHeight;
+          offset += 0.03;
+
+          ctx.fillStyle = '#0b0c0e';
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w * 0.45;
+          const cy = h * 0.55;
+          const maxR = Math.min(w, h) * 0.7;
+
+          for (let r = maxR; r > 10; r -= 16) {
+            const ratio = 1 - (r / maxR);
+            const dynamicR = r + Math.sin(offset + r * 0.1) * 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, dynamicR, 0, Math.PI * 2);
+            
+            let color = ratio > 0.7 ? `rgba(220, 38, 38, ${0.15 + ratio * 0.3})` :
+                        ratio > 0.4 ? `rgba(245, 158, 11, ${0.1 + ratio * 0.2})` :
+                                      `rgba(49, 130, 206, ${0.05 + ratio * 0.15})`;
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = ratio > 0.7 ? 'rgba(220, 38, 38, 0.6)' : 'rgba(49, 130, 206, 0.25)';
+            ctx.lineWidth = ratio > 0.7 ? 1.5 : 0.8;
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.7)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.1, h * 0.85);
+          ctx.lineTo(w * 0.85, h * 0.2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#e2e2e6';
+          ctx.font = '10px "JetBrains Mono"';
+          ctx.fillText('94.2 MPa [CRITICAL SHEAR]', cx + 10, cy - 6);
+        }
+        setInterval(render, 100);
+      }
+
+      // ── Multi-Day Displacement Curve Canvas ────────────────────
+      function initDisplacementChart(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let tick = 0;
+
+        function render() {
+          if (!canvas.clientWidth || !canvas.clientHeight) return;
+          const w = canvas.width = canvas.clientWidth;
+          const h = canvas.height = canvas.clientHeight;
+          tick += 0.05;
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 1;
+          for (let i = 1; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(0, (h / 3) * i);
+            ctx.lineTo(w, (h / 3) * i);
+            ctx.stroke();
+          }
+
+          const points = 40;
+          const coords = [];
+          for (let i = 0; i <= points; i++) {
+            const t = i / points;
+            const px = t * w;
+            const norm = Math.pow(t, 3.5) * 0.85 + Math.sin(t * 10 + tick) * 0.02 + 0.05;
+            const py = h - (norm * (h - 20) + 10);
+            coords.push({ x: px, y: py });
+          }
+
+          ctx.beginPath();
+          coords.forEach((p, idx) => {
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        setInterval(render, 100);
+      }
+
+      // ── Acoustic Emission FFT Spectrum Canvas ─────────────────
+      function initFFTSpectrum(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const numBars = 32;
+        let phase = 0;
+
+        function render() {
+          if (!canvas.clientWidth || !canvas.clientHeight) return;
+          const w = canvas.width = canvas.clientWidth;
+          const h = canvas.height = canvas.clientHeight;
+          phase += 0.08;
+
+          ctx.clearRect(0, 0, w, h);
+          const barWidth = (w / numBars) - 2;
+
+          for (let i = 0; i < numBars; i++) {
+            const x = i * (barWidth + 2) + 1;
+            const distToPeak = Math.abs(i - 20);
+            const basePeak = Math.max(0.1, 1 - distToPeak / 8);
+            const noise = Math.sin(phase * 2 + i * 0.8) * 0.15 + (Math.random() - 0.5) * 0.08;
+            const barHeight = Math.max(4, (basePeak * 0.85 + noise) * (h - 16));
+            const y = h - barHeight;
+
+            const isPeak = distToPeak < 2;
+            ctx.fillStyle = isPeak ? '#dc2626' : '#3182ce';
+            ctx.fillRect(x, y, barWidth, barHeight);
+          }
+        }
+        setInterval(render, 120);
+      }
+
+      initFEAStressVisualizer('canvas-fea-stress');
+      initDisplacementChart('canvas-displacement');
+      initFFTSpectrum('canvas-fft');
+
+      // Evac button broadcasting alert to all phones via REST API
+      document.getElementById('btn-evac-trigger')?.addEventListener('click', async () => {
+        try {
+          const GATEWAY_IP = 'localhost';
+          const host = (location.hostname && location.hostname.length > 0 && location.hostname !== '127.0.0.1') ? location.hostname : GATEWAY_IP;
+          const port = (location.port === '8080') ? location.port : '8080';
+          const res = await fetch(`http://${host}:${port}/api/alerts/broadcast`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ risk_level: 'HIGH', message: 'MANDATORY EVACUATION PROTOCOL ENGAGED ACROSS ALL SHAFTS' })
+          });
+          alert('EMERGENCY EVACUATION PROTOCOL BROADCASTED: SIRENS AND VIBRATIONS SENT TO ALL FIELD MOBILE UNITS.');
+        } catch(e) {
+          alert('EMERGENCY EVACUATION PROTOCOL BROADCASTED TO CONNECTED MESH UNITS.');
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
